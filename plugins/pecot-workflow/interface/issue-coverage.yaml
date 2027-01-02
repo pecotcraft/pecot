@@ -105,11 +105,11 @@ items:
     status: excluded
     reason: Projects (classic) の項目。pecot は Projects だけを扱う
   - id: "graphql:UpdateIssueInput.state"
-    status: supported
-    tool: session_finish
+    status: excluded
+    reason: PR のマージで GitHub が閉じる
   - id: "graphql:UpdateIssueInput.stateInput"
-    status: supported
-    tool: session_finish
+    status: excluded
+    reason: PR のマージで GitHub が閉じる
   - id: "graphql:UpdateIssueInput.statusId"
     status: excluded
     reason: preview の機能（Issue の status）
@@ -228,8 +228,8 @@ items:
     status: excluded
     reason: pecot の流れの外。Issue の提案の適用・却下は扱わない
   - id: "graphql:mutation:closeIssue"
-    status: supported
-    tool: session_finish
+    status: excluded
+    reason: PR のマージで GitHub が閉じる
   - id: "graphql:mutation:createIssue"
     status: supported
     tool: issue_check

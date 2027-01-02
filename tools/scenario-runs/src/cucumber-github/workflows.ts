@@ -13,7 +13,7 @@ import { parse } from 'yaml'
 import type { AssertWorld } from '../cucumber/assert/world.js'
 import { unmetMergeConditions, unmetOpenConditions } from '../domain/merge-runs.js'
 import type { CreatedItem } from '../domain/stream.js'
-import { failedStepLogs, jobsOfRun, withoutRunnerCommands } from '../infra/run-logs.js'
+import { failedStepLogs, jobLog, jobsOfRun, withoutRunnerCommands } from '../infra/run-logs.js'
 import type { Job } from '../infra/run-logs.js'
 import { retryGitRemote } from '../infra/git-remote.js'
 import { githubOpsRuns, isProjectLinked, isStackRegistered, unexpectedOperations } from '../infra/github-ops-runs.js'
@@ -39,6 +39,8 @@ PR をマージする step の上限。2 回分のマージの待機（40 分）
 */
 export const MERGE_TIMEOUT = (40 + RUN_MINUTES + 5) * MINUTE
 const WORKFLOW_DIRECTORY = '.github/workflows'
+// 最新の Issue の番号に足す数。Scenario の実行の間に作成される Issue と PR の番号と重ならない大きさにする
+const UNUSED_NUMBER_DISTANCE = 100_000
 /**
 1 ピクセルの PNG（base64）
 */
@@ -740,6 +742,30 @@ async function createClosingPull(world: AssertWorld): Promise<void> {
   remember(world, 'pr', await createPull(world, '前提の Issue を閉じる', branch, 'main', `Closes #${String(prerequisite)}`))
 }
 
+// ブランチの名前の末尾が number の PR を作成する。マージのやり直しでもブランチを作成できるように、名前を毎回変える
+async function createNumberedPull(world: AssertWorld, number: number): Promise<void> {
+  const branch = `${sandboxOf(world).branchPrefix}/release-${randomBytes(2).toString('hex')}/${String(number)}`
+  await branchWithFile(world, { branch, from: 'main', file: `cuj/numbered-${String(number)}.md`, content: '# 番号で終わるブランチ\n\nシナリオの変更です。\n' })
+  remember(world, 'named', number)
+  remember(world, 'pr', await createPull(world, '番号で終わるブランチの変更', branch, 'main', 'シナリオのテストの、ブランチの名前の末尾が番号の PR です。'))
+}
+
+Given('番号で指定される PR が、開いている', async function (this: AssertWorld) {
+  const branch = `${sandboxOf(this).branchPrefix}/named`
+  await branchWithFile(this, { branch, from: 'main', file: 'cuj/named.md', content: '# 番号で指定される PR\n\nシナリオの変更です。\n' })
+  remember(this, 'named', await createPull(this, '番号で指定される PR', branch, 'main', 'シナリオのテストで、マージせずに開いておく PR です。', true))
+})
+
+Given('ブランチの名前の末尾が、その番号の PR がある', async function (this: AssertWorld) {
+  await prepare(this, async () => createNumberedPull(this, numberOf(this, 'named')))
+})
+
+Given('ブランチの名前の末尾が、リポジトリの Issue と PR に無い番号の PR がある', async function (this: AssertWorld) {
+  const latest = ghJson(['api', `repos/${sandboxOf(this).repo}/issues?state=all&per_page=1`, '--jq', '[.[].number]'])
+  const [number = 0] = Array.isArray(latest) ? latest.map(Number) : []
+  await prepare(this, async () => createNumberedPull(this, number + UNUSED_NUMBER_DISTANCE))
+})
+
 interface PullRunsWait {
   readonly pull: number
   readonly events: readonly string[]
@@ -1386,6 +1412,20 @@ export async function requireSynced(world: AssertWorld): Promise<void> {
 
 Then('PR の Issue を閉じる処理は成功する', { timeout: THEN_TIMEOUT }, async function (this: AssertWorld) {
   await requireJob(this, 'finish')
+})
+
+Then('PR の Issue を閉じる処理のログに、その番号の Issue は存在しないと出力される', { timeout: THEN_TIMEOUT }, async function (this: AssertWorld) {
+  const { repo } = sandboxOf(this)
+  const runs = await finishedRuns(this)
+  const log = runs.flatMap(run => jobsOfRun(gh, repo, run.id)).filter(job => job.name === 'finish').map(job => jobLog(gh, repo, job.id)).join('\n')
+  const expected = `closing Issue #${String(numberOf(this, 'named'))} (not found)`
+  if (!log.includes(expected)) throw new Error(`finish の job のログに「${expected}」がありません: ${log}`)
+})
+
+Then('番号で指定された PR は、開いたまま残る', function (this: AssertWorld) {
+  const number = numberOf(this, 'named')
+  const state = valueAt(ghJson(['api', `repos/${sandboxOf(this).repo}/pulls/${String(number)}`]), 'state')
+  if (state !== 'open') throw new Error(`PR #${String(number)} の状態が open ではありません: ${textOf(state)}`)
 })
 
 Then('レビューは取り消される', { timeout: THEN_TIMEOUT }, async function (this: AssertWorld) {

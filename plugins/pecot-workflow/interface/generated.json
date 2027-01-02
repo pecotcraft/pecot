@@ -2546,7 +2546,7 @@
     {
       "id": "PW-SESSION-FINISH",
       "name": "session_finish",
-      "description": "Clean up the local side after a merged PR: check out the develop branch (or worktree-<name> in a Claude Code worktree), pull it, delete the local head branch and remove the work records. Also returns the readiness changes of the Issues waiting for the closed Issues and the stacked Issues to restack. It closes no Issue and moves no card; pecot-board-sync does it on the merge. Reads nothing on GitHub; pass the results of the official reads in reads.",
+      "description": "Clean up the local side after a merged PR: check out the develop branch (or worktree-<name> in a Claude Code worktree), bring in the latest develop branch, delete the local head branch and remove the work records. Keeps the branch, its checkout and the records, and says why in warnings, when they have changes that are not in the PR. Leaves another work in the same directory as it is. Also returns the branches stacked on the merged PR to restack. It closes no Issue and moves no card. Reads nothing on GitHub; pass the results of the official reads in reads.",
       "surfaces": {
         "mcp": {
           "tool": "session_finish"
@@ -2568,95 +2568,13 @@
           "reads": {
             "type": "object",
             "properties": {
-              "blocked_by": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "issue": {
-                      "type": "string",
-                      "description": "The Issue whose blocked-by was read (owner/repo/N)"
-                    },
-                    "result": {
-                      "description": "Result of issue_dependency_read with method get_blocked_by"
-                    }
-                  },
-                  "required": [
-                    "issue",
-                    "result"
-                  ]
-                },
-                "description": "Results of issue_dependency_read with method get_blocked_by ({ issue, result }): each open Issue in blocking"
-              },
-              "blocking": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "issue": {
-                      "type": "string",
-                      "description": "The Issue whose blocked-by was read (owner/repo/N)"
-                    },
-                    "result": {
-                      "description": "Result of issue_dependency_read with method get_blocked_by"
-                    }
-                  },
-                  "required": [
-                    "issue",
-                    "result"
-                  ]
-                },
-                "description": "Results of issue_dependency_read with method get_blocking ({ issue, result }): each Issue the PR closes (the Closes keywords of the body and the number that ends the head branch)"
-              },
-              "branch_pull_requests": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "branch": {
-                      "type": "string",
-                      "minLength": 1,
-                      "description": "The branch whose pull requests were read"
-                    },
-                    "repository": {
-                      "type": "string",
-                      "description": "Repository of the branch (owner/repo)"
-                    },
-                    "result": {
-                      "description": "Result of list_pull_requests with head <owner>:<branch>, state all and perPage 100, without fields. An empty list means that the branch has no pull request"
-                    }
-                  },
-                  "required": [
-                    "branch",
-                    "repository",
-                    "result"
-                  ]
-                },
-                "description": "Pull requests from each branch other than the develop branch that a pull request of a prerequisite was merged into, to tell whether the change reached the develop branch. When a result has more pages, add each page in order"
-              },
-              "children": {
-                "description": "Result of list_pull_requests with base <head branch of the PR> and state open: the PRs stacked on the merged branch"
-              },
-              "issues": {
+              "open_pull_requests": {
                 "type": "array",
                 "items": {},
-                "description": "Results of issue_read with method get: each open Issue in blocking and its prerequisites, to judge their readiness"
-              },
-              "project_fields": {
-                "description": "Result of projects_list with method list_project_fields"
-              },
-              "project_items": {
-                "type": "array",
-                "items": {},
-                "description": "Results of projects_list with method list_project_items (every page): the cards of the waiting Issues and their prerequisites"
+                "description": "Results of list_pull_requests with state open and perPage 100, one per page (every page): to find the PRs stacked on the merged PR"
               },
               "pull_request": {
                 "description": "Result of pull_request_read with method get for the PR; it must be merged"
-              },
-              "pull_requests": {
-                "type": "array",
-                "items": {},
-                "description": "Results of pull_request_read with method get: each open or merged pull request that closes a prerequisite (closed_by_pull_requests of issue_read), and those its base branch stacks on; they decide whether the Issue can stack and whether the changes of a closed prerequisite are in the develop branch"
               }
             },
             "required": [
@@ -2701,56 +2619,29 @@
               },
               "description": "Local branches deleted"
             },
-            "readinessChanges": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "issue": {
-                    "type": "string",
-                    "description": "Issue waiting for a closed Issue (#N, or owner/repo#N in another repository)"
-                  },
-                  "from": {
-                    "type": "string",
-                    "description": "Readiness before the merge (blocked, startable, or stackable on #N)"
-                  },
-                  "to": {
-                    "type": "string",
-                    "description": "Readiness after the merge (blocked, startable, or stackable on #N)"
-                  }
-                },
-                "required": [
-                  "issue",
-                  "from",
-                  "to"
-                ],
-                "additionalProperties": false
-              },
-              "description": "Issues waiting for the closed Issues whose readiness changed by the merge"
-            },
             "restack": {
               "type": "array",
               "items": {
                 "type": "object",
                 "properties": {
                   "issue": {
-                    "type": "string",
-                    "description": "Started Issue stacked on the merged branch (#N, or owner/repo#N in another repository)"
+                    "description": "Issue of the branch (#N, or owner/repo#N in another repository; omitted when the branch name has no Issue number)",
+                    "type": "string"
                   },
                   "branch": {
-                    "description": "Branch of that Issue, to restack in its working directory (omitted when unknown)",
-                    "type": "string"
+                    "type": "string",
+                    "description": "Head branch of the open PR stacked on the merged PR, to restack in its working directory"
                   }
                 },
                 "required": [
-                  "issue"
+                  "branch"
                 ],
                 "additionalProperties": false
               },
-              "description": "Upper stacked Issues to restack with pr_restack in their working directories"
+              "description": "Branches stacked on the merged PR, to restack with pr_restack in their working directories"
             },
             "currentBranch": {
-              "description": "Current branch after the local cleanup (omitted when the local cleanup was skipped)",
+              "description": "Current branch after the local cleanup (omitted when no branch is checked out or the local cleanup was skipped)",
               "type": "string"
             },
             "kind": {
@@ -2778,7 +2669,6 @@
             {
               "required": [
                 "deletedBranches",
-                "readinessChanges",
                 "restack"
               ]
             },

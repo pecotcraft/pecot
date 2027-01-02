@@ -3,8 +3,7 @@ import assert from 'node:assert/strict'
 import { Given, Then, When } from '@cucumber/cucumber'
 
 import { createOutput } from '../../src/commands-shared/output.js'
-import { finishOnGithub } from '../../src/commands-shared/session-finish-remote.js'
-import { parseProjectConfig } from '../../src/domain/config.js'
+import { closeIssuesOfPullRequest } from '../../src/commands-shared/session-finish-remote.js'
 import { extractClosingIssueNumbers } from '../../src/domain/pull-request.js'
 import { clientOf, startGithub } from './github.js'
 import { resultOf, runTool } from './tool.js'
@@ -13,12 +12,6 @@ import type { CoreWorld } from './world.js'
 
 const DEMO = { owner: 'acme', repository: 'demo' }
 const HOST = 'github.com'
-const CONFIG = parseProjectConfig({
-  host: HOST,
-  owner: 'acme',
-  project: { number: 1, id: 'PVT_1', fields: { workflow: { id: 'PVTSSF_workflow', options: { ready: 'o3', blocked: 'ob' } } } },
-  repositories: [{ owner: 'acme', name: 'demo', develop_branch: 'main' }],
-})
 
 Given(literal('リポジトリ acme/demo の PR の本文が、次の内容になっている'), function (this: CoreWorld, body: string) {
   this.pullRequest = { ...this.pullRequest, body }
@@ -48,18 +41,17 @@ When(literal('ツールが、PR の本文から、PR がマージで閉じる Is
 
 When(literal('action が、マージの後の Issue の処理を実行する'), async function (this: CoreWorld) {
   const { body, head, base } = this.pullRequest
-  // 閉じる Issue は開いていて、その Issue を待つ Issue は無い
-  const issue = { number: 387, state: 'OPEN', subIssues: { totalCount: 0 }, blocking: { totalCount: 0, nodes: [] } }
+  // 閉じる Issue は開いている
+  const issue = { number: 387, state: 'OPEN', subIssues: { totalCount: 0 } }
   this.github.graphql = { status: 200, body: { data: { repository: { issue } } } }
   this.github.rest = () => ({ status: 200, body: { state: 'closed' } })
   await startGithub(this)
   const pr = { state: 'MERGED', body, head_ref: head, base_ref: base, is_draft: false, closing_issues: [], default_branch: 'main' }
-  const record = { closedIssues: [], skippedIssues: [], readinessChanges: [], restack: [] }
   const log = (text: string): void => {
     this.log(text)
   }
   const io = { stdout: log, stderr: log }
-  await runTool(this, async () => await finishOnGithub({ out: createOutput(false, io), isDryRun: false, record }, CONFIG, { client: clientOf(this), pr, location: DEMO, number: 21 }))
+  await runTool(this, async () => await closeIssuesOfPullRequest(createOutput(false, io), HOST, { client: clientOf(this), pr, location: DEMO }))
 })
 
 Then(literal('acme/demo の Issue #12 と Issue #13 だけが返る'), function (this: CoreWorld) {

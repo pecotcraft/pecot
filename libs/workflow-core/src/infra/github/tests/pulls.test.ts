@@ -378,7 +378,7 @@ describe('addToStack', () => {
 
 function finishNode(overrides: Readonly<Record<string, unknown>> = {}): Readonly<Record<string, unknown>> {
   return {
-    number: 11, state: 'MERGED', body: 'Closes #3', headRefName: 'feat/x/3', baseRefName: 'main', isDraft: false, mergedAt: '2026-01-02T00:00:00Z',
+    number: 11, state: 'MERGED', body: 'Closes #3', headRefName: 'feat/x/3', baseRefName: 'main', isDraft: false,
     closingIssuesReferences: { nodes: [{ number: 3, repository: { name: 'repo', owner: { login: 'owner' } } }] },
     baseRepository: { defaultBranchRef: { name: 'main' } },
     ...overrides,
@@ -387,7 +387,7 @@ function finishNode(overrides: Readonly<Record<string, unknown>> = {}): Readonly
 
 describe('getPullRequestForFinish', () => {
   it('PR の終了処理で、閉じる Issue を決める項目を返す', async () => {
-    await explains('PR の終了処理に必要な情報を取得する `getPullRequestForFinish` のテストです。`state`・`body`・ブランチ名・マージの時刻・閉じる Issue・既定ブランチを `snake_case` のキーで返すことを確認します。')
+    await explains('PR の終了処理に必要な情報を取得する `getPullRequestForFinish` のテストです。`state`・`body`・ブランチ名・閉じる Issue・既定ブランチを `snake_case` のキーで返すことを確認します。')
     const { client, server } = await givenStep('終了処理に必要な PR を返す GitHub サーバのテストダブルとクライアントがある', async () => {
       const { client, server } = await startClient([graphqlData('GetPullRequestForFinish', { repository: { pullRequest: finishNode() } })])
       return { client, server }
@@ -395,7 +395,7 @@ describe('getPullRequestForFinish', () => {
     const result = await whenStep('終了処理に必要な PR の情報を取得する', async () => await client.getPullRequestForFinish('owner', 'repo', 11))
     await thenStep('終了処理に必要な項目を返し、要求の変数を送る', () => {
       expect(result).toEqual({
-        state: 'MERGED', body: 'Closes #3', head_ref: 'feat/x/3', base_ref: 'main', is_draft: false, merged_at: '2026-01-02T00:00:00Z',
+        state: 'MERGED', body: 'Closes #3', head_ref: 'feat/x/3', base_ref: 'main', is_draft: false,
         closing_issues: [{ owner: 'owner', repository: 'repo', number: 3 }], default_branch: 'main',
       })
       expect(graphqlRequests(server)).toEqual([{ operation: 'GetPullRequestForFinish', variables: { owner: 'owner', repo: 'repo', number: 11 } }])

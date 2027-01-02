@@ -98,7 +98,8 @@ When('利用者が、停止した job を再実行する', async function (this:
 // Then
 
 Then('tracker-sync の step は失敗する', function (this: World) {
-  requireStepFailure(this, TRACKER_STEP)
+  if (testMethodOf(this) === 'action') requireFailed(this, 'tracker-sync')
+  else requireStepFailure(this, TRACKER_STEP)
 })
 
 Then('github-ops の step は成功する', function (this: World) {

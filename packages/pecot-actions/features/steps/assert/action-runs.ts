@@ -21,7 +21,7 @@ import { stateOf } from './workflow-runs.js'
 
 const TOKEN = 'token-of-the-workflow'
 const INVALID_INPUT = { 'dry-run': 'yes' }
-const VALID_INPUTS = { token: TOKEN, pr: '21' }
+const VALID_INPUTS = { token: TOKEN }
 const RELEASE_LOG = '.pecot/tmp/release/preflight.log'
 
 interface DirectRun {
@@ -85,7 +85,7 @@ async function launch(world: World, action: string, inputs: Readonly<Record<stri
   setStepLog(world, result.log)
 }
 
-Given('利用者のワークフローは、session-finish に、誤った値の入力を指定している', function (this: World) {
+Given('利用者のワークフローは、tracker-sync に、誤った値の入力を指定している', function (this: World) {
   runOf(this).specified = INVALID_INPUT
 })
 
@@ -98,6 +98,7 @@ When(/^そのワークフローが、([\w-]+) を実行する$/, async function 
 
 Given('リポジトリに、ボードの設定が無い', function (this: World) {
   runOf(this).checkout = { hasBoardConfig: false }
+  stateOf(this).hasBoardConfig = false
 })
 
 Given('リリースのワークフローが、リポジトリをまだ checkout していない', function (this: World) {

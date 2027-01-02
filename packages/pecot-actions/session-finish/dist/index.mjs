@@ -1,6 +1,6 @@
-import { realpathSync, readFileSync, existsSync, readdirSync, statSync, accessSync, constants as constants$5, writeFileSync, appendFileSync } from 'node:fs';
-import path$1 from 'node:path';
+import { realpathSync, statSync, accessSync, constants as constants$5, readFileSync, existsSync, writeFileSync, appendFileSync } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
+import path$1 from 'node:path';
 import { setTimeout as setTimeout$1 } from 'node:timers/promises';
 import process$1 from 'node:process';
 import * as os from 'os';
@@ -1265,7 +1265,6 @@ function datetime(args) {
 const anyString = /^[\s\S]{0,}$/;
 const integer = /^-?\d+$/;
 const number = /^-?\d+(?:\.\d+)?$/;
-const boolean$1 = /^(?:true|false)$/i;
 // regex for string with no uppercase letters
 const lowercase = /^[^A-Z]*$/;
 // regex for string with no lowercase letters
@@ -2234,27 +2233,6 @@ const $ZodNumber = /*@__PURE__*/ $constructor("$ZodNumber", (inst, def) => {
 const $ZodNumberFormat = /*@__PURE__*/ $constructor("$ZodNumberFormat", (inst, def) => {
     $ZodCheckNumberFormat.init(inst, def);
     $ZodNumber.init(inst, def); // no format checks
-});
-const $ZodBoolean = /*@__PURE__*/ $constructor("$ZodBoolean", (inst, def) => {
-    $ZodType.init(inst, def);
-    inst._zod.pattern = boolean$1;
-    inst._zod.parse = (payload, _ctx) => {
-        if (def.coerce)
-            try {
-                payload.value = Boolean(payload.value);
-            }
-            catch (_) { }
-        const input = payload.value;
-        if (typeof input === "boolean")
-            return payload;
-        payload.issues.push({
-            expected: "boolean",
-            code: "invalid_type",
-            input,
-            inst,
-        });
-        return payload;
-    };
 });
 const $ZodUnknown = /*@__PURE__*/ $constructor("$ZodUnknown", (inst, def) => {
     $ZodType.init(inst, def);
@@ -4099,13 +4077,6 @@ function _int(Class, params) {
     });
 }
 // @__NO_SIDE_EFFECTS__
-function _boolean(Class, params) {
-    return new Class({
-        type: "boolean",
-        ...normalizeParams(params),
-    });
-}
-// @__NO_SIDE_EFFECTS__
 function _unknown(Class) {
     return new Class({
         type: "unknown",
@@ -5162,9 +5133,6 @@ const numberProcessor = (schema, ctx, _json, params) => {
             json.allOf = [...(json.allOf ?? []), ...rest.map((m) => ({ multipleOf: m }))];
     }
 };
-const booleanProcessor = (_schema, _ctx, json, _params) => {
-    json.type = "boolean";
-};
 const neverProcessor = (_schema, _ctx, json, _params) => {
     json.not = {};
 };
@@ -6114,14 +6082,6 @@ const ZodNumberFormat = /*@__PURE__*/ $constructor("ZodNumberFormat", (inst, def
 function int(params) {
     return _int(ZodNumberFormat, params);
 }
-const ZodBoolean = /*@__PURE__*/ $constructor("ZodBoolean", (inst, def) => {
-    $ZodBoolean.init(inst, def);
-    ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json, params) => booleanProcessor(inst, ctx, json);
-});
-function boolean(params) {
-    return _boolean(ZodBoolean, params);
-}
 const ZodUnknown = /*@__PURE__*/ $constructor("ZodUnknown", (inst, def) => {
     $ZodUnknown.init(inst, def);
     ZodType.init(inst, def);
@@ -6520,122 +6480,6 @@ function preprocess$1(fn, schema) {
     });
 }
 
-// 出力の文に添える、次に呼ぶツールの案内。案内はツールの path と入力のデータで持ち、ツール名と入力の呼び方（`call x with a: "b"`）に描く。
-// ツールの形（入力名）は cli の registry.ts と、hint-catalog.ts と tool-hints/ のファイルが登録する。
-const catalog = new Map();
-function registerHintCommands(shapes) {
-    for (const shape of shapes)
-        catalog.set(shape.name, shape);
-}
-function commandHint(path, input = {}) {
-    return { kind: 'command', path, input };
-}
-function inputHint(path, name, value = true) {
-    return { kind: 'input', path, name, value };
-}
-/**
-入力 repo の案内。value が無ければ名前だけ
-*/
-function globalRepositoryHint(value) {
-    return { kind: 'global-repo', value };
-}
-function placeholder(name) {
-    return { placeholder: name };
-}
-/**
-案内の動詞。文の中で `call <案内>` と書く所に置く
-*/
-const RUN = 'call';
-/**
-案内の前置き。`call <ツール>`
-*/
-const RUN_COLON = 'call ';
-function isHint(value) {
-    return typeof value === 'object' && value !== null && 'kind' in value;
-}
-/**
-タグ付きテンプレートで HintedText を作る。`hinted\`call ${commandHint(['project', 'list'])}\``
-*/
-function hinted(strings, ...values) {
-    return strings.flatMap((text, index) => {
-        const value = values.at(index);
-        if (index >= values.length)
-            return [text];
-        if (isHintedText(value))
-            return [text, ...value];
-        return [text, isHint(value) ? value : String(value)];
-    });
-}
-/**
-HintedText を連結する。区切りは separator
-*/
-function joinHinted(parts, separator = '\n') {
-    return parts.flatMap((part, index) => [...index === 0 ? [] : [separator], ...typeof part === 'string' ? [part] : part]);
-}
-function shapeOf(path) {
-    const shape = catalog.get(path.join('_'));
-    if (shape === undefined)
-        throw new TypeError(`案内のツール '${path.join('_')}' が定義に無い`);
-    return shape;
-}
-function assertInput(shape, name) {
-    if (!shape.inputs.includes(name))
-        throw new TypeError(`案内の入力 '${name}' が '${shape.name}' の定義に無い`);
-}
-function isList(value) {
-    return Array.isArray(value);
-}
-function isPlaceholder(value) {
-    return typeof value === 'object' && !isList(value);
-}
-function valueText(value) {
-    if (isPlaceholder(value))
-        return `<${value.placeholder}>`;
-    return typeof value === 'string' || isList(value) ? JSON.stringify(value) : String(value);
-}
-function formatCommand(hint) {
-    const shape = shapeOf(hint.path);
-    const entries = Object.entries(hint.input);
-    for (const [name] of entries)
-        assertInput(shape, name);
-    const tool = hint.path.join('_');
-    return entries.length === 0 ? tool : `${tool} with ${entries.map(([name, value]) => `${name}: ${valueText(value)}`).join(', ')}`;
-}
-/**
-案内 1 つをツールの呼び方にする。定義に無い path・入力名は TypeError
-*/
-function formatHint(hint) {
-    if (hint.kind === 'command')
-        return formatCommand(hint);
-    if (hint.kind === 'input')
-        assertInput(shapeOf(hint.path), hint.name);
-    const name = hint.kind === 'input' ? hint.name : 'repo';
-    return hint.value === undefined ? name : `${name}: ${valueText(hint.value)}`;
-}
-function formatHinted(text) {
-    return typeof text === 'string' ? text : text.map(part => typeof part === 'string' ? part : formatHint(part)).join('');
-}
-function isHintedText(value) {
-    return Array.isArray(value) && value.every((part) => typeof part === 'string' || isHint(part));
-}
-/**
-例外が持つ案内（hintedText）。無ければ undefined
-*/
-function hintedTextOf(error) {
-    if (typeof error !== 'object' || error === null || !('hintedText' in error))
-        return undefined;
-    const { hintedText } = error;
-    return isHintedText(hintedText) ? hintedText : undefined;
-}
-
-// lib と actions の処理が案内で名指しする project_activate の形。cli の registry.test.ts がツールの定義と比べる。
-const PROJECT_ACTIVATE_PATH = ['project', 'activate'];
-const PROJECT_ACTIVATE_HINT = {
-    name: 'project_activate',
-    inputs: ['project', 'owner', 'host', 'reads', 'repo', 'directory'],
-};
-registerHintCommands([PROJECT_ACTIVATE_HINT]);
-
 // CLI の例外の基底。
 //
 // 階層は 2 系統ある。どちらも BaseError を共通の基底にする。
@@ -6694,14 +6538,6 @@ universal newlines と同じ。`\r\n` と `\r` を `\n` に揃える（Python �
 */
 function normalizeNewlines(text) {
     return text.replaceAll(/\r\n?/gu, '\n');
-}
-/**
-sorted() の str の並べ方に使う比較。UTF-16 の単位順で比べる（BMP 内では Python のコードポイント順と同じ）
-*/
-function compareStrings(a, b) {
-    if (a === b)
-        return 0;
-    return a < b ? -1 : 1;
 }
 /**
 文字列をコードポイントに分ける。Python の len・スライスと同じ単位（UTF-16 の単位ではない）
@@ -6960,6 +6796,75 @@ class ValidationFailure extends InvalidValueError {
     }
 }
 
+// directory の入力の共有スキーマ。typer の exists=True・file_okay=False・dir_okay=True・resolve_path=True と同じ検証。
+const DIRECTORY_DESCRIPTION = 'Target Git repository (absolute or relative path)';
+function statOf(resolved) {
+    try {
+        // eslint-disable-next-line security/detect-non-literal-fs-filename -- 利用者が渡した directory の値
+        return statSync(resolved);
+    }
+    catch {
+        return undefined;
+    }
+}
+function isReadable(resolved) {
+    try {
+        accessSync(resolved, constants$5.R_OK);
+        return true;
+    }
+    catch {
+        return false;
+    }
+}
+function resolvedOf(value) {
+    try {
+        // eslint-disable-next-line security/detect-non-literal-fs-filename -- 利用者が渡した directory の値
+        return realpathSync(value);
+    }
+    catch {
+        return value;
+    }
+}
+/**
+在るディレクトリの実体の絶対パスを返す。誤りの文は typer 0.28（click.Path）と同じで、値は直す前の入力を repr で出す
+*/
+const directorySchema = string$2().transform((value, context) => {
+    const resolved = resolvedOf(value);
+    const stats = statOf(resolved);
+    const where = pythonStringRepr(value);
+    if (stats === undefined)
+        context.addIssue(`Directory ${where} does not exist.`);
+    else if (stats.isFile())
+        context.addIssue(`Directory ${where} is a file.`);
+    else if (!isReadable(resolved))
+        context.addIssue(`Directory ${where} is not readable.`);
+    return resolved;
+}).describe(DIRECTORY_DESCRIPTION);
+
+// MCP のツールの定義の型と defineTool()。ツールのファイルが import する。
+// registry.ts が TOOLS を持つために各ツールのファイルを import するので、循環を避けて定義をここに分ける。ツールの入力に repo と directory を合成する。
+/**
+ツールの途中で、決めた終了コードで止めるための例外。defineTool が包む run の 1 か所で捕まえて、戻り値の終了コードにする。
+`error:` の行は出さない（出す行は投げる前に書く）ので、PecotError・InvalidValueError・OsError・UsageError は継がない
+*/
+class CommandExit extends BaseError {
+    exitCode;
+    kind;
+    constructor(exitCode, kind) {
+        super(`exit ${String(exitCode)}`);
+        this.exitCode = exitCode;
+        this.kind = kind;
+    }
+}
+/**
+全ツールの入力に足す repo と directory。自分の入力として持つツールには、その項目を足さない
+*/
+const GLOBAL_SHAPE = {
+    repo: string$2().optional().describe('Target repository, given explicitly as \'owner/repo\''),
+    directory: directorySchema.optional().describe('Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository'),
+};
+object(GLOBAL_SHAPE);
+
 // JSON の値を読む補助。型の絞り込み、フィールドの読み取り、JSON 文字列の読み込みの置き場。
 // 同じ補助を各所に書かないよう、domain と infra はここから import する。
 /**
@@ -7003,6 +6908,101 @@ function parseJsonText(text) {
             throw new InvalidValueError(error.message, { cause: error });
         throw error;
     }
+}
+
+// 出力の文に添える、次に呼ぶツールの案内。案内はツールの path と入力のデータで持ち、ツール名と入力の呼び方（`call x with a: "b"`）に描く。
+// ツールの形（入力名）は cli の registry.ts と、hint-catalog.ts と tool-hints/ のファイルが登録する。
+const catalog = new Map();
+function registerHintCommands(shapes) {
+    for (const shape of shapes)
+        catalog.set(shape.name, shape);
+}
+function commandHint(path, input = {}) {
+    return { kind: 'command', path, input };
+}
+/**
+入力 repo の案内。value が無ければ名前だけ
+*/
+function globalRepositoryHint(value) {
+    return { kind: 'global-repo', value };
+}
+function placeholder(name) {
+    return { placeholder: name };
+}
+/**
+案内の前置き。`call <ツール>`
+*/
+const RUN_COLON = 'call ';
+function isHint(value) {
+    return typeof value === 'object' && value !== null && 'kind' in value;
+}
+/**
+タグ付きテンプレートで HintedText を作る。`hinted\`call ${commandHint(['project', 'list'])}\``
+*/
+function hinted(strings, ...values) {
+    return strings.flatMap((text, index) => {
+        const value = values.at(index);
+        if (index >= values.length)
+            return [text];
+        if (isHintedText(value))
+            return [text, ...value];
+        return [text, isHint(value) ? value : String(value)];
+    });
+}
+function shapeOf(path) {
+    const shape = catalog.get(path.join('_'));
+    if (shape === undefined)
+        throw new TypeError(`案内のツール '${path.join('_')}' が定義に無い`);
+    return shape;
+}
+function assertInput(shape, name) {
+    if (!shape.inputs.includes(name))
+        throw new TypeError(`案内の入力 '${name}' が '${shape.name}' の定義に無い`);
+}
+function isList(value) {
+    return Array.isArray(value);
+}
+function isPlaceholder(value) {
+    return typeof value === 'object' && !isList(value);
+}
+function valueText(value) {
+    if (isPlaceholder(value))
+        return `<${value.placeholder}>`;
+    return typeof value === 'string' || isList(value) ? JSON.stringify(value) : String(value);
+}
+function formatCommand(hint) {
+    const shape = shapeOf(hint.path);
+    const entries = Object.entries(hint.input);
+    for (const [name] of entries)
+        assertInput(shape, name);
+    const tool = hint.path.join('_');
+    return entries.length === 0 ? tool : `${tool} with ${entries.map(([name, value]) => `${name}: ${valueText(value)}`).join(', ')}`;
+}
+/**
+案内 1 つをツールの呼び方にする。定義に無い path・入力名は TypeError
+*/
+function formatHint(hint) {
+    if (hint.kind === 'command')
+        return formatCommand(hint);
+    if (hint.kind === 'input')
+        assertInput(shapeOf(hint.path), hint.name);
+    const name = hint.kind === 'input' ? hint.name : 'repo';
+    return hint.value === undefined ? name : `${name}: ${valueText(hint.value)}`;
+}
+function formatHinted(text) {
+    return typeof text === 'string' ? text : text.map(part => typeof part === 'string' ? part : formatHint(part)).join('');
+}
+function isHintedText(value) {
+    return Array.isArray(value) && value.every((part) => typeof part === 'string' || isHint(part));
+}
+/**
+例外が持つ案内（hintedText）。無ければ undefined
+*/
+function hintedTextOf(error) {
+    if (typeof error !== 'object' || error === null || !('hintedText' in error))
+        return undefined;
+    const { hintedText } = error;
+    return isHintedText(hintedText) ? hintedText : undefined;
 }
 
 // Git リモート URL の解析。git-clone の GIT URLS（スキーム付きと scp 風）から (host, owner, repository) を取り出す。
@@ -7060,14 +7060,6 @@ function repositoryFullName(reference) {
 }
 function isSameRepository(left, right) {
     return repositoryFullName(left).toLowerCase() === repositoryFullName(right).toLowerCase();
-}
-/**
-`/` で分けてちょうど 2 つなら owner と repository を返し、違えば undefined。
-中身は検証しない（`a/` や `/b` も通る）。検証は parseOwnerRepository の側
-*/
-function splitOwnerRepository(raw) {
-    const [owner, repository, ...rest] = raw.split('/');
-    return owner === undefined || repository === undefined || rest.length > 0 ? undefined : { owner, repository };
 }
 /**
 source と remoteName の整合を検証して作る
@@ -7207,7 +7199,7 @@ const RepositorySchema = model('Repository', {
     develop_branch: optionalString,
     release_branch: optionalString,
 }).readonly();
-const ProjectConfigSchema = model('ProjectConfig', {
+model('ProjectConfig', {
     host: string$2(),
     owner: string$2(),
     project: ProjectSchema,
@@ -7224,98 +7216,90 @@ const ProjectConfigSchema = model('ProjectConfig', {
 }).readonly();
 class ConfigError extends PecotError {
 }
-// 検証エラーの変換
-function valueAt(root, location) {
-    let current = root;
-    for (const key of location) {
-        if (isJsonArray(current))
-            current = current[Number(key)];
-        else if (isJsonObject(current))
-            current = jsonField(current, String(key));
-        else
-            return undefined;
-    }
-    return current;
-}
-function integerIssue(input) {
-    if (typeof input === 'string')
-        return { type: 'int_parsing', message: 'Input should be a valid integer, unable to parse string as an integer' };
-    if (typeof input !== 'number')
-        return { type: 'int_type', message: 'Input should be a valid integer' };
-    if (!Number.isFinite(input))
-        return { type: 'finite_number', message: 'Input should be a finite number' };
-    return { type: 'int_from_float', message: 'Input should be a valid integer, got a number with a fractional part' };
-}
-function invalidTypeIssue(expected, modelName, location, input) {
-    if (input === undefined)
-        return { type: 'missing', location, message: 'Field required', input: undefined };
-    if (expected === 'string')
-        return { type: 'string_type', location, message: 'Input should be a valid string', input };
-    if (expected === 'int' || expected === 'number')
-        return { ...integerIssue(input), location, input };
-    if (expected === 'array')
-        return { type: 'list_type', location, message: 'Input should be a valid list', input };
-    if (expected === 'record')
-        return { type: 'dict_type', location, message: 'Input should be a valid dictionary', input };
-    return { type: 'model_type', location, message: `Input should be a valid dictionary or instance of ${modelName}`, input };
-}
-function toValidationIssue(issue, root) {
-    const location = issue.path.map(key => typeof key === 'symbol' ? String(key) : key);
-    const input = valueAt(root, location);
-    if (issue.code === 'invalid_type') {
-        // 値が無いときの input は、その項目を持つはずの親（Python の入力辞書）
-        const base = invalidTypeIssue(issue.expected, issue.message, location, input);
-        return base.type === 'missing' ? { ...base, input: valueAt(root, location.slice(0, -1)) } : base;
-    }
-    return { type: 'value_error', location, message: issue.message, input };
-}
+
+// GitHub API 操作の例外。Python の cli/core/github/errors.py と同じ階層にする。
 /**
-JSON の値からプロジェクト設定を作る。形が不正なら ValidationFailure（表題は ProjectConfig）
+GitHub API 操作エラーの基底
 */
-function parseProjectConfig(data) {
-    const result = ProjectConfigSchema.safeParse(data);
-    if (!result.success)
-        throw new ValidationFailure('ProjectConfig', result.error.issues.map(issue => toValidationIssue(issue, data)));
-    return result.data;
-}
-/**
-進行の欄のフィールド ID。値はこの ID で読む（改名しても変わらない）
-*/
-function workflowFieldId(config) {
-    return config.project.fields.workflow.id;
-}
-function fieldOf(config, fieldName) {
-    switch (fieldName) {
-        case 'workflow': {
-            return config.project.fields.workflow;
-        }
-        case 'status': {
-            return config.project.fields.status;
-        }
-        default: {
-            return undefined;
-        }
+class GitHubAPIError extends PecotError {
+    statusCode;
+    responseBody;
+    errorType;
+    constructor(message, detail = {}) {
+        super(message, detail.cause === undefined ? undefined : { cause: detail.cause });
+        this.statusCode = detail.statusCode;
+        this.responseBody = detail.responseBody;
+        this.errorType = detail.errorType;
     }
 }
-function getFieldId(config, fieldName) {
-    return fieldOf(config, fieldName)?.id;
-}
-function getOptionId(config, fieldName, optionName) {
-    const options = fieldOf(config, fieldName)?.options;
-    return options === undefined ? undefined : new Map(Object.entries(options)).get(optionName);
-}
-function findRepository(config, owner, name) {
-    return config.repositories.find(repository => isSameRepository({ owner: repository.owner, repository: repository.name }, { owner, repository: name }));
+/**
+認証エラー（401 Unauthorized）。トークンが無効または期限切れのときに起きる
+*/
+class GitHubAuthError extends GitHubAPIError {
 }
 /**
-Issue の表記で `#N` だけにするリポジトリ。repository（owner/repo）があればそれ、無ければ設定の最初のリポジトリ
+リソースが見つからない（404 Not Found）。指定したリポジトリ・Issue・プロジェクトが無いときに起きる
 */
-function homeRepositoryOf(config, repository = '') {
-    const split = splitOwnerRepository(repository);
-    if (split !== undefined)
-        return split;
-    const [first] = config.repositories;
-    return first === undefined ? undefined : { owner: first.owner, repository: first.name };
+class GitHubNotFoundError extends GitHubAPIError {
+}
+/**
+秒の単位に切り上げた、UTC の時刻の文
+*/
+function secondsText(epochMilliseconds) {
+    return new Date(Math.ceil(epochMilliseconds / 1000) * 1000).toISOString().replace('.000Z', 'Z');
+}
+function stopText(action, retryAt) {
+    return `GitHub API rate limit reached; the remaining requests were not sent; ${action} after ${secondsText(retryAt)}`;
+}
+/**
+レート制限で、残りの要求を送信せずに終了する。Issue ごとの失敗として捕捉されないように、GitHubAPIError の子クラスにしない
+*/
+class RateLimitStop extends PecotError {
+    /**
+    要求を再び送信できる時刻（エポックからのミリ秒）
+    */
+    retryAt;
+    /**
+    retryAt が GitHub の応答の値なら true、応答に無いときの既定の値なら false
+    */
+    isRetryAtFromResponse;
+    constructor(retryAtEpochMilliseconds, isRetryAtFromResponse) {
+        super(stopText('re-run this job', retryAtEpochMilliseconds));
+        this.retryAt = retryAtEpochMilliseconds;
+        this.isRetryAtFromResponse = isRetryAtFromResponse;
+    }
+    /**
+    ツールの呼び出しに返す文。message は job のログに出力する文
+    */
+    get toolMessage() {
+        return stopText('try again', this.retryAt);
+    }
+}
+/**
+Issue の依存関係（blockedBy など）に対応しない GHES（3.19 より前）のエラー。スキーマの失敗を、ほかの GitHubAPIError と見分けるために使う
+*/
+class DependenciesUnsupportedError extends GitHubAPIError {
+}
+/**
+GraphQL の errors の NOT_FOUND を GitHubNotFoundError にする。文は変えない。GitHub は無い Issue を data の null でなくこの形で返すことがある
+*/
+function asNotFoundError(error) {
+    return error instanceof GitHubAPIError && !(error instanceof GitHubNotFoundError) && error.errorType === 'NOT_FOUND'
+        ? new GitHubNotFoundError(error.message, { cause: error, errorType: error.errorType })
+        : error;
+}
+/**
+別の要求が同時に閉じたことを示す 422 か（PR の Closes による自動 close など）
+*/
+function isClosedByAnotherRequest(error) {
+    return error.statusCode === 422 && error.responseBody?.includes('closed by another request') === true;
+}
+const SCHEMA_ERROR_PHRASES = ['Cannot query field', 'doesn\'t exist', 'Unknown field'];
+/**
+古い GHES が、対応しないフィールドに返すスキーマの失敗か
+*/
+function isSchemaError(error) {
+    return error instanceof GitHubAPIError && SCHEMA_ERROR_PHRASES.some(phrase => error.message.includes(phrase));
 }
 
 // OS のエラー（Python の OSError に当たる）。文言は Python の `[Errno 2] No such file or directory: 'x'` に揃える。
@@ -7346,6 +7330,266 @@ function toOsError(error, fallbackPath) {
     const errorPath = error.path ?? fallbackPath;
     const message = formatOsError({ code: error.code, path: errorPath, dest: error.dest }) ?? error.message;
     return new OsError(message, error.code, errorPath, { cause: error });
+}
+
+/**
+例外が持つ子プロセスの生の出力（log）。無いか空なら undefined
+*/
+function logOf(error) {
+    if (typeof error !== 'object' || error === null || !('log' in error))
+        return undefined;
+    const { log } = error;
+    return typeof log === 'string' && log.trim() !== '' ? log : undefined;
+}
+
+// 失敗の原因の名前。MCP の結果の kind に入る。pecot-workflow と actions の定義書の exit_status[].kind の集合と一致させる（tests/failure-kinds-definition.test.ts）。
+// eslint-disable-next-line no-restricted-syntax -- 配列から型を作るための as const
+/**
+確認の中止と、MCP の取り消し（cancel）の結果だけが使う kind。取り消しの応答はクライアントに届かないので、定義書の exit_status に書かない
+*/
+const ABORTED_KIND = 'aborted';
+
+// ツールの出力の行をそろえる共通の関数。
+//
+// 行の形は specs/021-cli-output-functions/contracts/output-lines.md が決める。
+// コマンドは操作（動詞と対象）を 1 つ作り、実行の前に planned を、実行の後に done を呼ぶ。
+// 期待の行は tests/output/cases.json に置き、Python の側と同じ値を共有する。
+/**
+操作の動詞。自由な文字列を受け取らない
+*/
+_enum(['create', 'update', 'delete', 'add', 'remove', 'close', 'reopen', 'merge', 'move', 'rename', 'set', 'skip', 'unchanged']);
+/**
+動詞の過去分詞。done の前置きになる
+*/
+function pastOf(verb) {
+    switch (verb) {
+        case 'create': {
+            return 'created';
+        }
+        case 'update': {
+            return 'updated';
+        }
+        case 'delete': {
+            return 'deleted';
+        }
+        case 'add': {
+            return 'added';
+        }
+        case 'remove': {
+            return 'removed';
+        }
+        case 'close': {
+            return 'closed';
+        }
+        case 'reopen': {
+            return 'reopened';
+        }
+        case 'merge': {
+            return 'merged';
+        }
+        case 'move': {
+            return 'moved';
+        }
+        case 'rename': {
+            return 'renamed';
+        }
+        case 'set': {
+            return 'set';
+        }
+        case 'skip': {
+            return 'skipped';
+        }
+        case 'unchanged': {
+            return 'unchanged';
+        }
+    }
+}
+/**
+API を呼ばない操作の行を出す。dry-run では計画、実行では結果になる
+*/
+function settle(out, operation) {
+    out.planned(operation);
+    out.done(operation);
+}
+/**
+warning の行の前置き。MCP の側はこれで stderr から warning の文を拾う
+*/
+const WARNING_PREFIX = 'warning: ';
+const ERROR_PREFIX = 'error: ';
+/**
+末尾の改行を取り除き、2 行目以降の先頭に空白 2 つを付け、末尾に改行を 1 つ付ける
+*/
+function formatMessage(prefix, message) {
+    const lines = message.replace(/\n+$/, '').split('\n');
+    return `${prefix}${lines.join('\n  ')}\n`;
+}
+function render(message) {
+    return formatHinted(message);
+}
+function createOutput(isDryRun, io) {
+    const writeResult = (line, aside) => {
+        io.stderr(`${line}\n`);
+        if (aside !== true)
+            io.resultLine?.(line);
+    };
+    return {
+        planned: ({ verb, target, aside }) => {
+            return;
+        },
+        done: ({ verb, target, aside }) => {
+            writeResult(`${pastOf(verb)}: ${target}`, aside);
+        },
+        warning: (message) => {
+            const text = render(message);
+            io.stderr(formatMessage(WARNING_PREFIX, text));
+            io.warning?.(formatMessage('', text).trimEnd());
+        },
+        error: (message) => {
+            const text = render(message);
+            io.stderr(formatMessage(ERROR_PREFIX, text));
+            io.error?.(formatMessage('', text).trimEnd());
+        },
+        detail: (message) => {
+            const text = formatMessage('', render(message)).trimEnd();
+            if (text !== '')
+                io.error?.(text);
+        },
+        log: (text) => {
+            if (text.trim() !== '')
+                io.log?.(text);
+        },
+        count: (label, value) => {
+            io.stderr(`count: ${label}: ${value === undefined ? 'unknown' : String(value)}\n`);
+        },
+        data: (text) => {
+            io.stdout(text.endsWith('\n') ? text : `${text}\n`);
+        },
+        result(fields) {
+            io.data?.(fields);
+        },
+        signal: io.signal,
+    };
+}
+/**
+確認が要る所で止めた（Python の click の Abort）。
+code を持たせない（link の処理は code を持つ例外を握るため、これは握られずに最上位まで届く）
+*/
+class AbortedError extends Error {
+    constructor() {
+        super('Aborted.');
+        this.name = 'AbortedError';
+    }
+}
+
+// 入力の誤り。ツールの結果の文は例外の文そのもので、終了コードは 2。
+class UsageError extends BaseError {
+}
+const USAGE_EXIT_CODE$1 = 2;
+
+// コマンドが捕まえなかった例外を、最上位で `error: <message>` の行と終了コード 1 にする（Python の PecotError の網と同じ）。
+// 値の誤り（InvalidValueError）と OS のエラーも同じ行にする。上のどれでもない例外はプログラムの誤りなので、伝える。
+const FAILURE_EXIT_CODE = 1;
+/**
+最上位で error の行にできる例外か
+*/
+function isReportableFailure(error) {
+    return error instanceof PecotError || error instanceof InvalidValueError || error instanceof OsError;
+}
+function reportFailure(error, io, text = error.message) {
+    const out = createOutput(false, io);
+    const log = logOf(error);
+    if (log !== undefined)
+        out.log(log);
+    out.error(hintedTextOf(error) ?? text);
+}
+// 子クラスを親より先に並べる
+const KIND_BY_CLASS = [
+    [UsageError, 'invalid-input'],
+    [InvalidValueError, 'invalid-input'],
+    [AbortedError, ABORTED_KIND],
+    [GitHubAuthError, 'github-auth'],
+    [GitHubNotFoundError, 'github-not-found'],
+    [RateLimitStop, 'github-rate-limit'],
+    [GitHubAPIError, 'github-api'],
+    [ConfigError, 'config-invalid'],
+    [ProjectRootNotFoundError, 'project-root-not-found'],
+];
+/**
+例外のクラスから失敗の原因の名前を決める。表に無いものは other
+*/
+function kindOfFailure(error) {
+    return KIND_BY_CLASS.find(([type]) => error instanceof type)?.[1] ?? 'other';
+}
+
+// Issue / PR 参照のパーサー。
+//
+// `owner/repo/N` 形式を IssueReference にする。短縮形 `N` は基準リポ（baseRepository）で補う。
+// 参照の形式が不正なときの文は、Python の CLI が出していた文に揃える。
+/**
+参照のパースエラー。CLI 層で引数の誤りに変換する。元の入力を持つ
+*/
+class ReferenceParseError extends PecotError {
+    reference;
+    hintedText;
+    // message は描いた文。hintedText は、案内を他の文へ埋め込む用途で持つ
+    constructor(message, reference, options) {
+        super(formatHinted(message), options);
+        this.reference = reference;
+        this.hintedText = typeof message === 'string' ? undefined : message;
+    }
+}
+/**
+番号が正の整数であることを検証して作る。Issue と PR は番号空間を共有する
+*/
+function createIssueReference(repository, number) {
+    if (number <= 0) {
+        throw new ValidationFailure('IssueRef', [{ type: 'greater_than', location: ['number'], message: 'Input should be greater than 0', input: number }]);
+    }
+    return Object.freeze({ repository, number });
+}
+// Python の `$` は末尾の改行の手前にも一致する。`\d` は Unicode の 10 進数字に一致する
+const FULL_REFERENCE_PATTERN = /^([^/]+)\/([^/]+)\/(\p{Nd}+)\n?$/u;
+function integerOf(digits) {
+    const value = parsePythonInteger(digits);
+    if (value === undefined)
+        throw new InvalidValueError(`invalid literal for int() with base 10: ${digits}`);
+    return value;
+}
+function invalidFormat(raw) {
+    return new ReferenceParseError(`invalid reference: ${raw}\naccepted forms:\n  - full: 'owner/repo/N'\n  - short: 'N' (with a base repository)`, raw);
+}
+/**
+Issue 参照を IssueReference にする。
+`owner/repo/N` は主軸形式。`N` は短縮形で、baseRepository が要る。
+形式が不正・短縮形で基準リポが無いときは ReferenceParseError。
+repositoryFlag は入力 repo で短縮形を解決するツールか。true のときだけ error で repo を案内する
+*/
+function parseIssueReference(raw, baseRepository, { repositoryFlag = false } = {}) {
+    if (/^\d+$/u.test(raw)) {
+        if (baseRepository === undefined) {
+            throw new ReferenceParseError(repositoryFlag
+                ? hinted `the short form 'N' needs a base_repo: pass ${globalRepositoryHint(placeholder('owner/repo'))} or use the full form 'owner/repo/N'`
+                : 'the short form \'N\' is not accepted here: use the full form \'owner/repo/N\'', raw);
+        }
+        return createIssueReference(baseRepository, integerOf(raw));
+    }
+    const [, owner, repository, digits] = FULL_REFERENCE_PATTERN.exec(raw) ?? [];
+    if (owner === undefined || repository === undefined || digits === undefined)
+        throw invalidFormat(raw);
+    try {
+        return createIssueReference(createRepositoryReference(owner, repository), integerOf(digits));
+    }
+    catch (error) {
+        if (error instanceof InvalidValueError)
+            throw new ReferenceParseError(error.message, raw, { cause: error });
+        throw error;
+    }
+}
+/**
+PR 参照を IssueReference にする。Issue と番号空間を共有するので parseIssueReference に委ねる
+*/
+function parsePullRequestReference(raw, baseRepository, options = {}) {
+    return parseIssueReference(raw, baseRepository, options);
 }
 
 const state = { mode: 'inherit' };
@@ -7606,6 +7850,14 @@ function gitToplevel(options = {}) {
     return runForValue(['rev-parse', '--show-toplevel'], options);
 }
 
+// lib と actions の処理が案内で名指しする project_activate の形。cli の registry.test.ts がツールの定義と比べる。
+const PROJECT_ACTIVATE_PATH = ['project', 'activate'];
+const PROJECT_ACTIVATE_HINT = {
+    name: 'project_activate',
+    inputs: ['project', 'owner', 'host', 'reads', 'repo', 'directory'],
+};
+registerHintCommands([PROJECT_ACTIVATE_HINT]);
+
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは呼び出し側が決める。ここは解決だけ */
 // pecot リポジトリ基準のパス解決。`.pecot/` 配下のパス定義の唯一の置き場。
 // projectRoot() でプロジェクトルートを解決する。
@@ -7619,21 +7871,6 @@ const CONFIG_DIR = `${PECOT_DIR}/config`;
 function normalizePath(text) {
     const segments = text.split('/').filter(segment => segment !== '' && segment !== '.');
     return `${text.startsWith('/') ? '/' : ''}${segments.join('/')}` || '.';
-}
-/**
-シンボリックリンクを解決した絶対パス。存在しない部分は、存在する最も深い親を解決して字句どおりにつなぐ（Python の Path.resolve()）
-*/
-function resolveRealPath(target) {
-    const absolute = path$1.resolve(target);
-    try {
-        return realpathSync(absolute);
-    }
-    catch (error) {
-        const parent = path$1.dirname(absolute);
-        if (parent !== absolute && isFileNotFound(error))
-            return path$1.join(resolveRealPath(parent), path$1.basename(absolute));
-        throw error;
-    }
 }
 function currentDirectory(options) {
     try {
@@ -7703,232 +7940,6 @@ function readTextFile(file) {
 function configDirectory() {
     return path$1.join(projectRoot(), CONFIG_DIR);
 }
-/**
-プロジェクト設定ディレクトリ（`.pecot/config/projects`）
-*/
-function projectsDirectory() {
-    return path$1.join(configDirectory(), 'projects');
-}
-// 設定の値から、読んだファイルの実パスを引く。書き込みの失敗の案内（project activate <名前>）に使う
-const SOURCE_PATHS = new WeakMap();
-/**
-loadConfig で読んだ設定のファイルの実パス。ファイルから読んでいない設定は undefined
-*/
-function configSourcePath(config) {
-    return SOURCE_PATHS.get(config);
-}
-/**
-JSON ファイルから設定を読む。無ければ ConfigError、JSON の構文や形が不正なら `invalid config file: {パス}: {詳細}` の ConfigError。
-詳細は、形の不正なら `場所: 本文` を `; ` でつないだもの（Python と同じ）、構文の不正なら JSON パーサーの文（Python の JSONDecodeError の文とは違う）
-*/
-function loadConfig(file) {
-    if (!existsSync(file))
-        throw new ConfigError(`config file not found: ${file}`);
-    try {
-        const config = parseProjectConfig(parseJsonText(readTextFile(file)));
-        SOURCE_PATHS.set(config, resolveRealPath(file));
-        return config;
-    }
-    catch (error) {
-        if (error instanceof ValidationFailure) {
-            const detail = error.issues.map(issue => `${issue.location.map(String).join('.')}: ${issue.message}`).join('; ');
-            throw new ConfigError(`invalid config file: ${file}: ${detail}`, { cause: error });
-        }
-        if (error instanceof InvalidValueError)
-            throw new ConfigError(`invalid config file: ${file}: ${error.message}`, { cause: error });
-        throw error;
-    }
-}
-function activeConfigPathIn(directory) {
-    const activeFile = path$1.join(directory, '.active');
-    if (!existsSync(activeFile))
-        return undefined;
-    const raw = pythonStrip(readTextFile(activeFile));
-    if (raw === '')
-        return undefined;
-    const configPath = resolveRealPath(path$1.resolve(path$1.dirname(activeFile), raw));
-    return existsSync(configPath) ? configPath : undefined;
-}
-/**
-projects/ にある設定の名前（拡張子 .json を除く。名前順）。ディレクトリが無ければ空
-*/
-function listProjectConfigNames() {
-    return configNamesIn(projectsDirectory());
-}
-function configNamesIn(directory) {
-    try {
-        return readdirSync(directory).filter(name => name.endsWith('.json')).map(name => name.slice(0, -'.json'.length)).toSorted(compareStrings);
-    }
-    catch (error) {
-        if (isFileNotFound(error))
-            return [];
-        throw error;
-    }
-}
-/**
-project activate に渡せる設定の名前。projects/ の中なら拡張子を除いたファイル名、外ならパスそのもの
-*/
-function projectNameOf(configPath) {
-    return configNameIn(projectsDirectory(), configPath);
-}
-function configNameIn(directory, configPath) {
-    return path$1.dirname(configPath) === resolveRealPath(directory) ? path$1.basename(configPath, '.json') : configPath;
-}
-function foundAt(directory, file) {
-    const config = loadConfig(file);
-    const realPath = configSourcePath(config) ?? resolveRealPath(file);
-    return { name: configNameIn(directory, realPath), path: realPath, config };
-}
-function namedConfigIn(directory, name) {
-    // 一覧は projects/ の *.json の名前なので、一致すれば ../ などの外のパスにならない
-    const bare = name.endsWith('.json') ? name.slice(0, -'.json'.length) : name;
-    return configNamesIn(directory).includes(bare) ? foundAt(directory, path$1.join(directory, `${bare}.json`)) : undefined;
-}
-/**
-設定が対象のリポを含むか。repositories にあるか、aggregation_repo と一致すれば含む（aggregation_repo は repositories に無くてよい）
-*/
-function hasRepository(config, target) {
-    const aggregation = splitOwnerRepository(config.aggregation_repo ?? '');
-    return findRepository(config, target.owner, target.repository) !== undefined || (aggregation !== undefined && isSameRepository(aggregation, target));
-}
-function allConfigsIn(directory) {
-    const all = configNamesIn(directory).map(name => foundAt(directory, path$1.join(directory, `${name}.json`)));
-    const active = activeConfigPathIn(directory);
-    if (active !== undefined && all.every(found => found.path !== active))
-        all.push(foundAt(directory, active));
-    return all;
-}
-function configsForRepositoryIn(directory, target) {
-    return allConfigsIn(directory).filter(found => hasRepository(found.config, target));
-}
-/**
-対象のリポから設定を決める。project を渡せばその名前の設定、無ければ対象のリポを含む設定。
-候補が 2 つ以上なら、.active の指す設定が候補にあればそれを使う
-*/
-function findConfigFor(target, project) {
-    return configLookupIn(projectsDirectory(), target, project);
-}
-function configLookupIn(directory, target, project) {
-    if (project !== undefined) {
-        const named = namedConfigIn(directory, project);
-        if (named === undefined)
-            return { kind: 'unknown-project', project };
-        return hasRepository(named.config, target) ? { kind: 'found', found: named } : { kind: 'not-in-project', found: named };
-    }
-    const candidates = configsForRepositoryIn(directory, target);
-    const [only] = candidates;
-    if (only === undefined)
-        return { kind: 'none' };
-    if (candidates.length === 1)
-        return { kind: 'found', found: only };
-    const active = activeConfigPathIn(directory);
-    const chosen = candidates.find(found => found.path === active);
-    return chosen === undefined ? { kind: 'ambiguous', candidates } : { kind: 'found', found: chosen };
-}
-function availableLine(names) {
-    return `available: ${names.length === 0 ? '(none)' : names.join(', ')}`;
-}
-/**
-findConfigFor が設定を選べなかったときの文と失敗の名前。commandPath は `project` の入力の案内に使う
-*/
-function configLookupFailure(lookup, target, commandPath) {
-    const repository = `${target.owner}/${target.repository}`;
-    switch (lookup.kind) {
-        case 'none': {
-            return { message: `${repository} is not in any project config\n${availableLine(listProjectConfigNames())}`, kind: 'repo-not-in-project' };
-        }
-        case 'ambiguous': {
-            return { message: ambiguousMessage(`${repository} is in ${String(lookup.candidates.length)} project configs`, lookup.candidates.map(found => found.name), commandPath), kind: 'no-active-project' };
-        }
-        case 'unknown-project': {
-            return { message: unknownProjectMessage(lookup.project), kind: 'project-not-found' };
-        }
-        case 'not-in-project': {
-            return { message: `${repository} is not in project config ${lookup.found.name}`, kind: 'repo-not-in-project' };
-        }
-    }
-}
-/**
-設定が 2 つ以上あって選べないときの文。`project` の入力の案内と候補の名前を添える
-*/
-function ambiguousMessage(headline, names, commandPath) {
-    return hinted `${headline}\nchoose one with ${inputHint(commandPath, 'project', placeholder('NAME'))}\n${availableLine(names)}`;
-}
-/**
-`project` の名前の設定が無いときの文
-*/
-function unknownProjectMessage(project) {
-    return `project config not found: ${project}\n${availableLine(listProjectConfigNames())}`;
-}
-
-// directory の入力の共有スキーマ。typer の exists=True・file_okay=False・dir_okay=True・resolve_path=True と同じ検証。
-const DIRECTORY_DESCRIPTION = 'Target Git repository (absolute or relative path)';
-function statOf(resolved) {
-    try {
-        // eslint-disable-next-line security/detect-non-literal-fs-filename -- 利用者が渡した directory の値
-        return statSync(resolved);
-    }
-    catch {
-        return undefined;
-    }
-}
-function isReadable(resolved) {
-    try {
-        accessSync(resolved, constants$5.R_OK);
-        return true;
-    }
-    catch {
-        return false;
-    }
-}
-function resolvedOf(value) {
-    try {
-        // eslint-disable-next-line security/detect-non-literal-fs-filename -- 利用者が渡した directory の値
-        return realpathSync(value);
-    }
-    catch {
-        return value;
-    }
-}
-/**
-在るディレクトリの実体の絶対パスを返す。誤りの文は typer 0.28（click.Path）と同じで、値は直す前の入力を repr で出す
-*/
-const directorySchema = string$2().transform((value, context) => {
-    const resolved = resolvedOf(value);
-    const stats = statOf(resolved);
-    const where = pythonStringRepr(value);
-    if (stats === undefined)
-        context.addIssue(`Directory ${where} does not exist.`);
-    else if (stats.isFile())
-        context.addIssue(`Directory ${where} is a file.`);
-    else if (!isReadable(resolved))
-        context.addIssue(`Directory ${where} is not readable.`);
-    return resolved;
-}).describe(DIRECTORY_DESCRIPTION);
-
-// MCP のツールの定義の型と defineTool()。ツールのファイルが import する。
-// registry.ts が TOOLS を持つために各ツールのファイルを import するので、循環を避けて定義をここに分ける。ツールの入力に repo と directory を合成する。
-/**
-ツールの途中で、決めた終了コードで止めるための例外。defineTool が包む run の 1 か所で捕まえて、戻り値の終了コードにする。
-`error:` の行は出さない（出す行は投げる前に書く）ので、PecotError・InvalidValueError・OsError・UsageError は継がない
-*/
-class CommandExit extends BaseError {
-    exitCode;
-    kind;
-    constructor(exitCode, kind) {
-        super(`exit ${String(exitCode)}`);
-        this.exitCode = exitCode;
-        this.kind = kind;
-    }
-}
-/**
-全ツールの入力に足す repo と directory。自分の入力として持つツールには、その項目を足さない
-*/
-const GLOBAL_SHAPE = {
-    repo: string$2().optional().describe('Target repository, given explicitly as \'owner/repo\''),
-    directory: directorySchema.optional().describe('Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository'),
-};
-object(GLOBAL_SHAPE);
 
 // コマンドが error の行を出して止める処理と、対象のリポから設定を選ぶ処理。全コマンドが共有する。
 /**
@@ -7946,247 +7957,15 @@ function stopWith(out, message, kind, code = 1) {
 対象のリポから設定を選ぶ `project` の入力。board sync の `project` と同じ名前の読み方
 */
 string$2().optional().describe('Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the target repository; when several do, the active one among them');
-/**
-対象のリポから設定を選ぶ（findConfigFor）。選べなければ、configLookupFailure の文を error の行にして止める
-*/
-function requireConfigFor(out, target, project, commandPath) {
-    const lookup = findConfigFor(target, project);
-    if (lookup.kind === 'found')
-        return lookup.found;
-    const { message, kind } = configLookupFailure(lookup, target, commandPath);
-    return stopWith(out, message, kind);
-}
 
-// ツールの出力の行をそろえる共通の関数。
-//
-// 行の形は specs/021-cli-output-functions/contracts/output-lines.md が決める。
-// コマンドは操作（動詞と対象）を 1 つ作り、実行の前に planned を、実行の後に done を呼ぶ。
-// 期待の行は tests/output/cases.json に置き、Python の側と同じ値を共有する。
-/**
-操作の動詞。自由な文字列を受け取らない
-*/
-_enum(['create', 'update', 'delete', 'add', 'remove', 'close', 'reopen', 'merge', 'move', 'rename', 'set', 'skip', 'unchanged']);
-/**
-動詞の過去分詞。done の前置きになる
-*/
-function pastOf(verb) {
-    switch (verb) {
-        case 'create': {
-            return 'created';
-        }
-        case 'update': {
-            return 'updated';
-        }
-        case 'delete': {
-            return 'deleted';
-        }
-        case 'add': {
-            return 'added';
-        }
-        case 'remove': {
-            return 'removed';
-        }
-        case 'close': {
-            return 'closed';
-        }
-        case 'reopen': {
-            return 'reopened';
-        }
-        case 'merge': {
-            return 'merged';
-        }
-        case 'move': {
-            return 'moved';
-        }
-        case 'rename': {
-            return 'renamed';
-        }
-        case 'set': {
-            return 'set';
-        }
-        case 'skip': {
-            return 'skipped';
-        }
-        case 'unchanged': {
-            return 'unchanged';
-        }
-    }
-}
-/**
-API を呼ばない操作の行を出す。dry-run では計画、実行では結果になる
-*/
-function settle(out, operation) {
-    out.planned(operation);
-    out.done(operation);
-}
-/**
-warning の行の前置き。MCP の側はこれで stderr から warning の文を拾う
-*/
-const WARNING_PREFIX = 'warning: ';
-const ERROR_PREFIX = 'error: ';
-/**
-末尾の改行を取り除き、2 行目以降の先頭に空白 2 つを付け、末尾に改行を 1 つ付ける
-*/
-function formatMessage(prefix, message) {
-    const lines = message.replace(/\n+$/, '').split('\n');
-    return `${prefix}${lines.join('\n  ')}\n`;
-}
-function render(message) {
-    return formatHinted(message);
-}
-function createOutput(isDryRun, io) {
-    const writeResult = (line, aside) => {
-        io.stderr(`${line}\n`);
-        if (aside !== true)
-            io.resultLine?.(line);
-    };
-    return {
-        planned: ({ verb, target, aside }) => {
-            if (!isDryRun)
-                return;
-            // unchanged に現在形は無いので、文を変える
-            writeResult(verb === 'unchanged' ? `dry-run: would leave ${target} unchanged` : `dry-run: would ${verb} ${target}`, aside);
-        },
-        done: ({ verb, target, aside }) => {
-            if (isDryRun)
-                return;
-            writeResult(`${pastOf(verb)}: ${target}`, aside);
-        },
-        warning: (message) => {
-            const text = render(message);
-            io.stderr(formatMessage(WARNING_PREFIX, text));
-            io.warning?.(formatMessage('', text).trimEnd());
-        },
-        error: (message) => {
-            const text = render(message);
-            io.stderr(formatMessage(ERROR_PREFIX, text));
-            io.error?.(formatMessage('', text).trimEnd());
-        },
-        detail: (message) => {
-            const text = formatMessage('', render(message)).trimEnd();
-            if (text !== '')
-                io.error?.(text);
-        },
-        log: (text) => {
-            if (text.trim() !== '')
-                io.log?.(text);
-        },
-        count: (label, value) => {
-            io.stderr(`count: ${label}: ${value === undefined ? 'unknown' : String(value)}\n`);
-        },
-        data: (text) => {
-            io.stdout(text.endsWith('\n') ? text : `${text}\n`);
-        },
-        result(fields) {
-            io.data?.(fields);
-        },
-        signal: io.signal,
-    };
-}
-/**
-確認が要る所で止めた（Python の click の Abort）。
-code を持たせない（link の処理は code を持つ例外を握るため、これは握られずに最上位まで届く）
-*/
-class AbortedError extends Error {
-    constructor() {
-        super('Aborted.');
-        this.name = 'AbortedError';
-    }
-}
-
-// Issue / PR 参照のパーサー。
-//
-// `owner/repo/N` 形式を IssueReference にする。短縮形 `N` は基準リポ（baseRepository）で補う。
-// 参照の形式が不正なときの文は、Python の CLI が出していた文に揃える。
-/**
-参照のパースエラー。CLI 層で引数の誤りに変換する。元の入力を持つ
-*/
-class ReferenceParseError extends PecotError {
-    reference;
-    hintedText;
-    // message は描いた文。hintedText は、案内を他の文へ埋め込む用途で持つ
-    constructor(message, reference, options) {
-        super(formatHinted(message), options);
-        this.reference = reference;
-        this.hintedText = typeof message === 'string' ? undefined : message;
-    }
-}
-/**
-番号が正の整数であることを検証して作る。Issue と PR は番号空間を共有する
-*/
-function createIssueReference(repository, number) {
-    if (number <= 0) {
-        throw new ValidationFailure('IssueRef', [{ type: 'greater_than', location: ['number'], message: 'Input should be greater than 0', input: number }]);
-    }
-    return Object.freeze({ repository, number });
-}
-function issueReferenceToString(reference) {
-    return `${repositoryFullName(reference.repository)}#${String(reference.number)}`;
-}
-/**
-リポ名の大文字小文字を区別しない、Issue / PR の同一判定用のキー
-*/
-function issueReferenceKey(reference) {
-    return issueReferenceToString(reference).toLowerCase();
-}
-// Python の `$` は末尾の改行の手前にも一致する。`\d` は Unicode の 10 進数字に一致する
-const FULL_REFERENCE_PATTERN = /^([^/]+)\/([^/]+)\/(\p{Nd}+)\n?$/u;
-function integerOf(digits) {
-    const value = parsePythonInteger(digits);
-    if (value === undefined)
-        throw new InvalidValueError(`invalid literal for int() with base 10: ${digits}`);
-    return value;
-}
-function invalidFormat(raw) {
-    return new ReferenceParseError(`invalid reference: ${raw}\naccepted forms:\n  - full: 'owner/repo/N'\n  - short: 'N' (with a base repository)`, raw);
-}
-/**
-Issue 参照を IssueReference にする。
-`owner/repo/N` は主軸形式。`N` は短縮形で、baseRepository が要る。
-形式が不正・短縮形で基準リポが無いときは ReferenceParseError。
-repositoryFlag は入力 repo で短縮形を解決するツールか。true のときだけ error で repo を案内する
-*/
-function parseIssueReference(raw, baseRepository, { repositoryFlag = false } = {}) {
-    if (/^\d+$/u.test(raw)) {
-        if (baseRepository === undefined) {
-            throw new ReferenceParseError(repositoryFlag
-                ? hinted `the short form 'N' needs a base_repo: pass ${globalRepositoryHint(placeholder('owner/repo'))} or use the full form 'owner/repo/N'`
-                : 'the short form \'N\' is not accepted here: use the full form \'owner/repo/N\'', raw);
-        }
-        return createIssueReference(baseRepository, integerOf(raw));
-    }
-    const [, owner, repository, digits] = FULL_REFERENCE_PATTERN.exec(raw) ?? [];
-    if (owner === undefined || repository === undefined || digits === undefined)
-        throw invalidFormat(raw);
-    try {
-        return createIssueReference(createRepositoryReference(owner, repository), integerOf(digits));
-    }
-    catch (error) {
-        if (error instanceof InvalidValueError)
-            throw new ReferenceParseError(error.message, raw, { cause: error });
-        throw error;
-    }
-}
-/**
-PR 参照を IssueReference にする。Issue と番号空間を共有するので parseIssueReference に委ねる
-*/
-function parsePullRequestReference(raw, baseRepository, options = {}) {
-    return parseIssueReference(raw, baseRepository, options);
-}
-
-// 入力の誤り。ツールの結果の文は例外の文そのもので、終了コードは 2。
-class UsageError extends BaseError {
-}
-const USAGE_EXIT_CODE$1 = 2;
-
-// PR の参照（pr_ref）の読み方。pr show・pr merge・session finish が共有する。
+// PR の参照（pr_ref）の読み方。pecot-workflow と pecot-actions が共有する。
 /**
 ブランチ名などから読んだ Issue 番号が、あって 0 でないか
 */
 function isPositive(value) {
     return value !== undefined && value !== 0;
 }
-function parseReference$1(reference, globalRepository, out) {
+function parseReference(reference, globalRepository, out) {
     const { base, unreadable } = resolveShortReferenceBase(globalRepository, gitRunnerFor(process.cwd()));
     try {
         const parsed = parsePullRequestReference(reference, base, { repositoryFlag: true });
@@ -21915,7 +21694,6 @@ function maskCodeAndComments(body) {
 }
 
 // lib と actions の処理が案内で名指しする pr_restack の形。cli の registry.test.ts がツールの定義と比べる。
-const PR_RESTACK_PATH = ['pr', 'restack'];
 const PR_RESTACK_HINT = {
     name: 'pr_restack',
     inputs: ['continue', 'abort', 'project', 'reads', 'repo', 'directory'],
@@ -21957,1871 +21735,6 @@ const FORCE_PUSH_COMMAND = ['git', 'push', '--force-with-lease'].join(' ');
 diverged の直し方。fast-forward でない push は拒まれるので、取り込むか、書き換えたなら lease 付きで上書きする
 */
 hinted `${PULL_REBASE_COMMAND}, or ${FORCE_PUSH_COMMAND} if you rewrote pushed commits`;
-
-// マージ済みの PR の変更が開発ブランチまで届いたかを、マージ先のブランチからの PR をたどって調べる。I/O を持たない純関数だけを置く。
-// 時刻が分からない PR は、後にマージされたものとして扱う
-function isMergedSince(pullRequest, since) {
-    return since === undefined || pullRequest.mergedAt === undefined || pullRequest.mergedAt >= since;
-}
-/**
-1 本のマージ済みの PR から、マージ先のブランチの PR を、マージの時刻の順にたどる
-*/
-function traceMerge(start, { targets, repository, byHead }) {
-    if (start.baseRefName === '')
-        return { kind: 'unread', pullRequests: [start], branches: [] };
-    const arrivals = new Map();
-    const unread = new Map();
-    const pending = [start];
-    for (let current = pending.shift(); current !== undefined; current = pending.shift()) {
-        const { baseRefName: branch, mergedAt } = current;
-        if (targets.has(branch))
-            return { kind: 'reached' };
-        // 前より早く届いたときだけ、条件に合う PR が増える
-        if (arrivals.has(branch)) {
-            const earlier = arrivals.get(branch);
-            if (earlier === undefined || (mergedAt !== undefined && mergedAt >= earlier))
-                continue;
-        }
-        arrivals.set(branch, mergedAt);
-        const listed = byHead.get(branch);
-        if (listed?.isPartial !== false)
-            unread.set(branch, { branch, isPartial: listed !== undefined });
-        pending.push(...(listed?.pullRequests ?? []).filter(pullRequest => pullRequest.state === 'merged'
-            && pullRequest.headRefName === branch
-            && !pullRequest.isCrossRepository
-            && isSameRepository(pullRequest.repository, repository)
-            && isMergedSince(pullRequest, mergedAt)));
-    }
-    return unread.size > 0
-        ? { kind: 'unread', pullRequests: [], branches: Array.from(unread, ([, value]) => value) }
-        : { kind: 'stopped', branches: Array.from(arrivals, ([branch]) => branch) };
-}
-/**
-1 つの Issue のマージ済みの PR のうち、1 本でも届けば reached にする
-*/
-function traceMerges(pullRequests, input) {
-    const traces = pullRequests.map(pullRequest => traceMerge(pullRequest, input));
-    if (traces.some(({ kind }) => kind === 'reached'))
-        return { kind: 'reached' };
-    const unread = traces.filter(trace => trace.kind === 'unread');
-    return unread.length > 0
-        ? { kind: 'unread', pullRequests: unread.flatMap(trace => trace.pullRequests), branches: unread.flatMap(trace => trace.branches) }
-        : { kind: 'stopped', branches: traces.flatMap(trace => (trace.kind === 'stopped' ? trace.branches : [])) };
-}
-
-// Issue の着手の可否の判定と、フェーズの進め方（specs/024 の data-model.md の 2〜4）。I/O を持たない純関数だけを置く。
-const PENDING_COLUMN = 'Pending';
-const NEEDS_ATTENTION_LABEL = 'Needs Attention';
-const TRACKER_TITLE_PREFIX = '[Tracker]';
-function openPullRequests(issue) {
-    return issue.pullRequests.filter(pullRequest => pullRequest.state === 'open');
-}
-/**
-閉じていて、マージ済みの PR がある。変更が開発ブランチに入ったかは見ない
-*/
-function isClosedByMerge(issue) {
-    return issue.state === 'closed' && issue.pullRequests.some(pullRequest => pullRequest.state === 'merged');
-}
-/**
-open で、open の PR がちょうど 1 本あり、fork からでない。ドラフトも含む
-*/
-function isInReview(issue) {
-    const open = openPullRequests(issue);
-    return issue.state === 'open' && open.length === 1 && open[0]?.isCrossRepository === false;
-}
-/**
-open で、open の PR が無く、merged の PR がある。マージから `Closes` で閉じるまでの間と、`Closes` の無いマージで起きる
-*/
-function isMergedOpen(issue) {
-    return issue.state === 'open' && openPullRequests(issue).length === 0 && issue.pullRequests.some(pullRequest => pullRequest.state === 'merged');
-}
-/**
-前提の状態が `merged-open` になり、Issue を閉じれば済む。列が Pending なら `pending` を先に出すので含めない
-*/
-function isAwaitingCloseAfterMerge(issue) {
-    return isMergedOpen(issue) && !isPending(issue);
-}
-function hasStarted(issue) {
-    return issue.branches.length > 0 || issue.pullRequests.length > 0;
-}
-function isPending(issue) {
-    return issue.column === PENDING_COLUMN;
-}
-// 列が Pending の前提は、人が後回しにしたものなので、PR があってもスタック先にしない
-function isStackable(issue) {
-    return isInReview(issue) && !isPending(issue);
-}
-function isStackBase(pullRequest) {
-    return pullRequest.state === 'open' && !pullRequest.isCrossRepository;
-}
-function notInReviewState(issue) {
-    if (isPending(issue))
-        return 'pending';
-    const open = openPullRequests(issue);
-    if (open.length > 1)
-        return 'multiple-prs';
-    if (open.length === 1)
-        return 'fork-pr';
-    if (isMergedOpen(issue))
-        return 'merged-open';
-    return hasStarted(issue) ? 'started-without-pr' : 'not-started';
-}
-// 開発ブランチに届かない（途切れる・輪になる）列は undefined
-function headsToDevelopment(start, byHead, developmentBranch) {
-    const reached = new Set([start.headRefName]);
-    let current = start;
-    while (current.baseRefName !== developmentBranch) {
-        const next = byHead.get(current.baseRefName);
-        if (next === undefined || reached.has(next.headRefName))
-            return undefined;
-        reached.add(next.headRefName);
-        current = next;
-    }
-    return reached;
-}
-// inReview の前提は、open の PR がちょうど 1 本ある。辿る PR も、対象と同じリポのものだけにする
-// carriers は、変更が開発ブランチに届いていない前提ごとの、変更が入ったブランチ
-function findStackTarget(inReview, input, carriers) {
-    const targetRepository = input.target.ref.repository;
-    const entries = inReview.flatMap(({ issue }) => {
-        const [pullRequest] = openPullRequests(issue);
-        return pullRequest === undefined ? [] : { issue: issue.ref, pullRequest };
-    });
-    const byHead = new Map([...input.pullRequestsByHead].filter(([, pullRequest]) => isStackBase(pullRequest) && isSameRepository(pullRequest.repository, targetRepository)));
-    for (const { pullRequest } of entries)
-        byHead.set(pullRequest.headRefName, pullRequest);
-    for (const start of entries) {
-        const reached = headsToDevelopment(start.pullRequest, byHead, input.developmentBranch);
-        if (reached !== undefined && entries.every(other => reached.has(other.pullRequest.headRefName)) && carriers.every(branches => branches.some(branch => reached.has(branch)))) {
-            return { branch: start.pullRequest.headRefName, issue: start.issue };
-        }
-    }
-    return undefined;
-}
-// 開発ブランチが未設定か、PR が別のリポにあると、マージ先をたどれないので、届いたとみなす
-function settleMerges(prerequisites, input) {
-    const { target, developmentBranch, startBranch, mergedByHead = new Map() } = input;
-    const { repository } = target.ref;
-    const targets = new Set(startBranch === undefined ? [developmentBranch] : [developmentBranch, startBranch]);
-    const traces = new Map(prerequisites.flatMap((prerequisite) => {
-        const { issue } = prerequisite;
-        if (!isClosedByMerge(issue) && !isAwaitingCloseAfterMerge(issue))
-            return [];
-        const merged = issue.pullRequests.filter(pullRequest => pullRequest.state === 'merged');
-        const isUntraceable = developmentBranch === '' || merged.some(pullRequest => !isSameRepository(pullRequest.repository, repository));
-        return [[prerequisite, isUntraceable ? { kind: 'reached' } : traceMerges(merged, { targets, repository, byHead: mergedByHead })]];
-    }));
-    return { traces, isUndelivered: prerequisite => traces.get(prerequisite)?.kind === 'stopped' };
-}
-function undeliveredOf(prerequisites, { traces }, developmentBranch) {
-    const issues = prerequisites.flatMap((prerequisite) => {
-        const trace = traces.get(prerequisite);
-        const branch = trace?.kind === 'stopped' ? trace.branches.at(-1) : undefined;
-        return branch === undefined ? [] : { issue: prerequisite.issue.ref, branch };
-    });
-    return issues.length === 0 ? undefined : { developmentBranch, issues };
-}
-function unreadMergesOf({ traces }) {
-    return [...traces].flatMap(([{ issue }, trace]) => (trace.kind === 'unread' ? { issue: issue.ref, pullRequests: trace.pullRequests, branches: trace.branches } : []));
-}
-function result(kind, fields) {
-    const { stackOn, reason, ...rest } = fields;
-    return { kind, stackOn, reason, ...rest };
-}
-/**
-data-model.md の 3 の表を上から当てはめる。Epic と Tracker には判定を出さず undefined を返す
-*/
-function judgeReadiness(input) {
-    const { target, prerequisites, cycle } = input;
-    if (target.kind !== 'task')
-        return undefined;
-    if (prerequisites === 'read-failed') {
-        return result('blocked', { reason: { code: 'unreadable' }, needsReview: false, attention: [] });
-    }
-    const merges = settleMerges(prerequisites, input);
-    const { isUndelivered } = merges;
-    const undelivered = undeliveredOf(prerequisites, merges, input.developmentBranch);
-    const unreadMerges = unreadMergesOf(merges);
-    const unfinished = prerequisites.filter(prerequisite => !isClosedByMerge(prerequisite.issue) || isUndelivered(prerequisite));
-    const closedUnmerged = unfinished.filter(({ issue }) => issue.state === 'closed' && !isClosedByMerge(issue));
-    const isNeedsReview = closedUnmerged.length > 0;
-    const attention = unfinished.filter(({ issue }) => issue.label === NEEDS_ATTENTION_LABEL).map(({ issue }) => issue.ref);
-    const notes = { needsReview: isNeedsReview, attention, ...undelivered !== undefined && { undelivered }, ...unreadMerges.length > 0 && { unreadMerges } };
-    const blocked = (reason) => result('blocked', { ...notes, reason });
-    if (cycle !== undefined)
-        return blocked({ code: 'cycle', cycle });
-    if (isNeedsReview)
-        return blocked({ code: 'closed-unmerged', issues: closedUnmerged.map(({ issue }) => issue.ref) });
-    // PR がマージ済みなら、スタック不可の前提でも待つものが無いので、順 7 の状態で示す
-    const remaining = unfinished.filter(prerequisite => !isUndelivered(prerequisite));
-    const waitsMerge = remaining.filter(({ issue, wait }) => wait === 'merge' && !isMergedOpen(issue));
-    if (waitsMerge.length > 0) {
-        return blocked({ code: 'waits-merge', issues: waitsMerge.map(({ issue, reason }) => ({ issue: issue.ref, reason })) });
-    }
-    if (unfinished.length === 0)
-        return result('startable', notes);
-    // 前提の Issue か、その PR が別のリポにあると、スタック先のブランチを対象のリポで引けない
-    const otherRepository = remaining.filter(({ issue }) => !isSameRepository(issue.ref.repository, target.ref.repository)
-        || (isInReview(issue) && openPullRequests(issue).some(pullRequest => !isSameRepository(pullRequest.repository, target.ref.repository))));
-    if (otherRepository.length > 0)
-        return blocked({ code: 'other-repository', issues: otherRepository.map(({ issue }) => issue.ref) });
-    const notInReview = remaining.filter(({ issue }) => !isStackable(issue));
-    if (notInReview.length > 0) {
-        return blocked({ code: 'not-in-review', issues: notInReview.map(({ issue }) => ({ issue: issue.ref, state: notInReviewState(issue) })) });
-    }
-    if (undelivered !== undefined && remaining.length === 0)
-        return blocked({ code: 'not-in-development', ...undelivered });
-    const carriers = unfinished.flatMap((prerequisite) => {
-        const trace = merges.traces.get(prerequisite);
-        return trace?.kind === 'stopped' ? [trace.branches] : [];
-    });
-    const stackOn = findStackTarget(remaining, input, carriers);
-    if (stackOn !== undefined)
-        return result('stackable', { ...notes, stackOn });
-    // レビュー中の前提だけならスタックできるときは、変更が届いていない前提が理由になる
-    return blocked(undelivered === undefined || findStackTarget(remaining, input, []) === undefined
-        ? { code: 'diverged', issues: remaining.map(({ issue }) => issue.ref) }
-        : { code: 'not-in-development', ...undelivered });
-}
-// localeCompare は環境で順が変わるので、コード単位の順にする
-function compareKeys(left, right) {
-    if (left < right)
-        return -1;
-    return left > right ? 1 : 0;
-}
-/**
-キーから前提のキーへの辺の表から、輪を 1 つ返す。始点を末尾にも置き、始点は輪のキーの最小にする。
-キーと辺をソートして探すので、入力の順に依らない。自分自身への辺は長さ 1 の輪になる
-*/
-function findCycle(edges) {
-    const states = new Map();
-    const path = [];
-    const visit = (key) => {
-        states.set(key, 'visiting');
-        path.push(key);
-        const neighbors = (edges.get(key) ?? []).toSorted(compareKeys);
-        for (const next of neighbors) {
-            const state = states.get(next);
-            if (state === 'visiting') {
-                const loop = path.slice(path.indexOf(next));
-                const smallest = loop.indexOf(loop.toSorted(compareKeys).at(0) ?? next);
-                return [...loop.slice(smallest), ...loop.slice(0, smallest), loop.at(smallest) ?? next];
-            }
-            const found = state === undefined ? visit(next) : undefined;
-            if (found !== undefined)
-                return found;
-        }
-        path.pop();
-        states.set(key, 'done');
-        return undefined;
-    };
-    const roots = [...edges].map(([key]) => key).toSorted(compareKeys);
-    for (const key of roots) {
-        const found = states.has(key) ? undefined : visit(key);
-        if (found !== undefined)
-            return found;
-    }
-    return undefined;
-}
-/**
-target から前提をたどって届く部分のグラフに findCycle をかけ、輪が target を含むときだけ返す。
-別の Issue の輪に行き当たっただけの Issue には、輪を付けない
-*/
-function cycleThrough(target, edges) {
-    const reached = new Set([target]);
-    const pending = [target];
-    for (let key = pending.pop(); key !== undefined; key = pending.pop()) {
-        const nextKeys = edges.get(key) ?? [];
-        for (const next of nextKeys) {
-            if (reached.has(next))
-                continue;
-            reached.add(next);
-            pending.push(next);
-        }
-    }
-    const subgraph = new Map([...reached].map(key => [key, edges.get(key) ?? []]));
-    const cycle = findCycle(subgraph);
-    return cycle?.includes(target) === true ? cycle : undefined;
-}
-/**
-メッセージに出す Issue の表記。home と同じリポジトリは `#N`、別のリポジトリは `owner/repo#N`。home が無ければ常に `owner/repo#N`
-*/
-function displayReference(reference, home) {
-    const number = `#${String(reference.number)}`;
-    return home !== undefined && isSameRepository(reference.repository, home) ? number : `${repositoryFullName(reference.repository)}${number}`;
-}
-const NOT_IN_REVIEW_TEXT = new Map([
-    ['not-started', 'not started'],
-    ['merged-open', 'PR merged, Issue open'],
-    ['started-without-pr', 'no PR'],
-    ['multiple-prs', 'multiple PRs'],
-    ['fork-pr', 'PR from fork'],
-    ['pending', 'in Pending'],
-]);
-function undeliveredBranchOf(undelivered, issue) {
-    const key = issueReferenceKey(issue);
-    return undelivered?.issues.find(entry => issueReferenceKey(entry.issue) === key)?.branch;
-}
-/**
-判定で済んでいないとした前提
-*/
-function unfinishedPrerequisites(readiness, prerequisites) {
-    return prerequisites.filter(({ issue }) => !isClosedByMerge(issue) || undeliveredBranchOf(readiness.undelivered, issue.ref) !== undefined);
-}
-function describeReason(reason, targetRepository) {
-    const show = (reference) => displayReference(reference, targetRepository);
-    switch (reason.code) {
-        case 'unreadable': {
-            return 'unreadable';
-        }
-        case 'waits-merge': {
-            return 'waits for merge';
-        }
-        case 'diverged': {
-            return 'not in one chain';
-        }
-        case 'closed-unmerged': {
-            return `closed without merge: ${reason.issues.map(issue => show(issue)).join(', ')}`;
-        }
-        case 'other-repository': {
-            return `other repository: ${reason.issues.map(issue => show(issue)).join(', ')}`;
-        }
-        case 'not-in-review': {
-            return `not in review: ${reason.issues.map(({ issue, state }) => `${show(issue)} (${NOT_IN_REVIEW_TEXT.get(state) ?? state})`).join(', ')}`;
-        }
-        case 'not-in-development': {
-            return `not in ${reason.developmentBranch}: ${reason.issues.map(({ issue, branch }) => `${show(issue)} (merged into ${branch})`).join(', ')}`;
-        }
-        case 'cycle': {
-            const prefix = `${repositoryFullName(targetRepository).toLowerCase()}#`;
-            return `cycle: ${reason.cycle.map(key => (key.startsWith(prefix) ? `#${key.slice(prefix.length)}` : key)).join(' -> ')}`;
-        }
-    }
-}
-/**
-判定を 1 行の文にする。`startable`・`stackable on #N`・`blocked by #N, #M (<理由>)`。
-blocked by の後には、済んでいない前提をすべて並べる。別のリポジトリの Issue は `owner/repo#N`
-*/
-function describeReadiness(readiness, prerequisites, targetRepository) {
-    if (readiness.kind === 'startable')
-        return 'startable';
-    if (readiness.kind === 'stackable') {
-        return readiness.stackOn === undefined ? 'stackable' : `stackable on ${displayReference(readiness.stackOn.issue, targetRepository)}`;
-    }
-    const unfinished = unfinishedPrerequisites(readiness, prerequisites).map(({ issue }) => displayReference(issue.ref, targetRepository));
-    const reason = readiness.reason === undefined ? '' : ` (${describeReason(readiness.reason, targetRepository)})`;
-    return `blocked${unfinished.length === 0 ? '' : ` by ${unfinished.join(', ')}`}${reason}`;
-}
-/**
-issues の前提と、その pullRequest を state にしたものとして置き換える。一覧に pullRequest が無ければ足す。
-マージの後の読み取りから、マージの前（open）や閉じた後（merged）の判定を作るのに使う
-*/
-function assumePullRequestState(prerequisites, issues, pullRequest, state) {
-    const keys = new Set(issues.map(issue => issueReferenceKey(issue)));
-    const assumed = { ...pullRequest, state };
-    const isSame = (other) => other.number === pullRequest.number && isSameRepository(other.repository, pullRequest.repository);
-    return prerequisites.map((prerequisite) => {
-        const { issue } = prerequisite;
-        if (!keys.has(issueReferenceKey(issue.ref)))
-            return prerequisite;
-        const pullRequests = issue.pullRequests.some(other => isSame(other))
-            ? issue.pullRequests.map(other => (isSame(other) ? { ...assumed, mergedAt: assumed.mergedAt ?? other.mergedAt } : other))
-            : [...issue.pullRequests, assumed];
-        return { ...prerequisite, issue: { ...issue, state: state === 'open' ? 'open' : 'closed', pullRequests } };
-    });
-}
-/**
-判定の区分かスタック先のブランチが違うか。理由と注記の違いは変化としない
-*/
-function hasReadinessChanged(before, after) {
-    return before.kind !== after.kind || before.stackOn?.branch !== after.stackOn?.branch;
-}
-/**
-判定の変化の行の文。blocked は理由を付けず、stackable はスタック先を付ける
-*/
-function describeReadinessChange(readiness, targetRepository) {
-    return readiness.kind === 'blocked' ? 'blocked' : describeReadiness(readiness, [], targetRepository);
-}
-/**
-着手の跡があり、issues のどれかを stack で待つ（その子ブランチの）Issue か
-*/
-function isStackedOn(target, prerequisites, issues) {
-    const keys = new Set(issues.map(issue => issueReferenceKey(issue)));
-    return hasStarted(target) && prerequisites.some(({ issue, wait }) => wait === 'stack' && keys.has(issueReferenceKey(issue.ref)));
-}
-const LOWER_STATE = { OPEN: 'open', MERGED: 'merged', CLOSED: 'closed' };
-/**
-infra が読み取った PR を、判定の PR にする
-*/
-function toIssuePullRequest(readout) {
-    return {
-        repository: readout.repository,
-        number: readout.number,
-        state: LOWER_STATE[readout.state],
-        headRefName: readout.headRefName,
-        baseRefName: readout.baseRefName,
-        isDraft: readout.isDraft,
-        isCrossRepository: readout.isCrossRepository,
-        ...readout.mergedAt !== undefined && { mergedAt: readout.mergedAt },
-    };
-}
-// スタック PR は開いている間 Development 欄に載らず、マージ済みの PR はブランチが消えるので、2 つの読み口を合わせる。
-// 同じ PR は 1 本に数え、fork からの PR は、リンクしたブランチの読み口だけ捨てる
-function collectPullRequests(readout) {
-    const sources = [
-        ...readout.linkedBranches.flatMap(branch => branch.pullRequests).filter(pullRequest => !pullRequest.isCrossRepository),
-        ...readout.closingPullRequests,
-    ];
-    const seen = new Set();
-    return sources
-        .filter((source) => {
-        const key = issueReferenceKey({ repository: source.repository, number: source.number });
-        if (seen.has(key))
-            return false;
-        seen.add(key);
-        return true;
-    })
-        .map(source => toIssuePullRequest(source));
-}
-function workKind(readout) {
-    if (isEpicIssue({ issue_type: readout.issueType, sub_issues_total: readout.subIssuesTotal }))
-        return 'epic';
-    return readout.title.startsWith(TRACKER_TITLE_PREFIX) ? 'tracker' : 'task';
-}
-function toFacts(readout, options) {
-    const values = readout.projectFieldValues;
-    return {
-        ref: { repository: readout.repository, number: readout.number },
-        state: LOWER_STATE[readout.state],
-        column: values.find(value => value.fieldId === options.columnFieldId)?.optionName,
-        label: values.find(value => value.fieldName === options.labelFieldName)?.optionName,
-        kind: workKind(readout),
-        branches: readout.linkedBranches.map(branch => branch.name),
-        pullRequests: collectPullRequests(readout),
-    };
-}
-/**
-infra の読み取り結果を、判定の入力（Issue の実態）にまとめる。
-本文の節が malformed なら前提をすべて merge にし、節にあって blocked by に無い組は mismatches に返す
-*/
-function toIssueFacts(readout, section, options) {
-    const target = toFacts(readout.issue, options);
-    if (readout.blockedBy.kind === 'read-failed')
-        return { target, prerequisites: 'read-failed', mismatches: [] };
-    const lines = section.kind === 'ok' ? section.lines : [];
-    const reasons = new Map(lines.map(line => [issueReferenceKey(line.ref), line.reason]));
-    const prerequisites = readout.blockedBy.issues.map((blocker) => {
-        const issue = toFacts(blocker, options);
-        const reason = reasons.get(issueReferenceKey(issue.ref));
-        const wait = reason !== undefined || section.kind === 'malformed' ? 'merge' : 'stack';
-        return { issue, wait, reason };
-    });
-    const present = new Set(prerequisites.map(({ issue }) => issueReferenceKey(issue.ref)));
-    const mismatches = lines
-        .filter(line => !present.has(issueReferenceKey(line.ref)))
-        .map(line => ({ ref: line.ref, reason: line.reason }));
-    return { target, prerequisites, mismatches };
-}
-
-// GitHub API 操作の例外。Python の cli/core/github/errors.py と同じ階層にする。
-/**
-GitHub API 操作エラーの基底
-*/
-class GitHubAPIError extends PecotError {
-    statusCode;
-    responseBody;
-    errorType;
-    constructor(message, detail = {}) {
-        super(message, detail.cause === undefined ? undefined : { cause: detail.cause });
-        this.statusCode = detail.statusCode;
-        this.responseBody = detail.responseBody;
-        this.errorType = detail.errorType;
-    }
-}
-/**
-認証エラー（401 Unauthorized）。トークンが無効または期限切れのときに起きる
-*/
-class GitHubAuthError extends GitHubAPIError {
-}
-/**
-リソースが見つからない（404 Not Found）。指定したリポジトリ・Issue・プロジェクトが無いときに起きる
-*/
-class GitHubNotFoundError extends GitHubAPIError {
-}
-/**
-秒の単位に切り上げた、UTC の時刻の文
-*/
-function secondsText(epochMilliseconds) {
-    return new Date(Math.ceil(epochMilliseconds / 1000) * 1000).toISOString().replace('.000Z', 'Z');
-}
-function stopText(action, retryAt) {
-    return `GitHub API rate limit reached; the remaining requests were not sent; ${action} after ${secondsText(retryAt)}`;
-}
-/**
-レート制限で、残りの要求を送信せずに終了する。Issue ごとの失敗として捕捉されないように、GitHubAPIError の子クラスにしない
-*/
-class RateLimitStop extends PecotError {
-    /**
-    要求を再び送信できる時刻（エポックからのミリ秒）
-    */
-    retryAt;
-    /**
-    retryAt が GitHub の応答の値なら true、応答に無いときの既定の値なら false
-    */
-    isRetryAtFromResponse;
-    constructor(retryAtEpochMilliseconds, isRetryAtFromResponse) {
-        super(stopText('re-run this job', retryAtEpochMilliseconds));
-        this.retryAt = retryAtEpochMilliseconds;
-        this.isRetryAtFromResponse = isRetryAtFromResponse;
-    }
-    /**
-    ツールの呼び出しに返す文。message は job のログに出力する文
-    */
-    get toolMessage() {
-        return stopText('try again', this.retryAt);
-    }
-}
-/**
-Issue の依存関係（blockedBy など）に対応しない GHES（3.19 より前）のエラー。スキーマの失敗を、ほかの GitHubAPIError と見分けるために使う
-*/
-class DependenciesUnsupportedError extends GitHubAPIError {
-}
-/**
-GraphQL の errors の NOT_FOUND を GitHubNotFoundError にする。文は変えない。GitHub は無い Issue を data の null でなくこの形で返すことがある
-*/
-function asNotFoundError(error) {
-    return error instanceof GitHubAPIError && !(error instanceof GitHubNotFoundError) && error.errorType === 'NOT_FOUND'
-        ? new GitHubNotFoundError(error.message, { cause: error, errorType: error.errorType })
-        : error;
-}
-/**
-別の要求が同時に閉じたことを示す 422 か（PR の Closes による自動 close など）
-*/
-function isClosedByAnotherRequest(error) {
-    return error.statusCode === 422 && error.responseBody?.includes('closed by another request') === true;
-}
-const SCHEMA_ERROR_PHRASES = ['Cannot query field', 'doesn\'t exist', 'Unknown field'];
-/**
-古い GHES が、対応しないフィールドに返すスキーマの失敗か
-*/
-function isSchemaError(error) {
-    return error instanceof GitHubAPIError && SCHEMA_ERROR_PHRASES.some(phrase => error.message.includes(phrase));
-}
-
-// 列と札を直す判断（specs/024 の data-model.md の 6）。I/O を持たない純関数だけを置く。
-/**
-進行の欄（列）の表示名と設定のキー（`workflow.options.<key>`）の対応
-*/
-const COLUMN_CONFIG_KEYS = {
-    'Blocked': 'blocked',
-    'In Review': 'in_review',
-    'Ready': 'ready',
-};
-/**
-札（Status）の表示名と設定のキー（`status.options.<key>`）の対応
-*/
-const LABEL_CONFIG_KEYS = {
-    'Needs Attention': 'needs_attention',
-    'Todo': 'todo',
-};
-// Backlog・Pending・Archived は人が置いた列なので、動かさず札も書かない
-const RESETTABLE_COLUMNS = new Set(['Ready', 'Active', 'In Review']);
-const WORKING_COLUMNS = new Set(['Ready', 'Blocked', 'Active', 'In Review']);
-function blockingIssues(readiness) {
-    const { reason } = readiness;
-    if (reason === undefined)
-        return [];
-    switch (reason.code) {
-        case 'unreadable':
-        case 'cycle': {
-            return [];
-        }
-        case 'closed-unmerged':
-        case 'other-repository':
-        case 'diverged': {
-            return reason.issues;
-        }
-        case 'waits-merge':
-        case 'not-in-development':
-        case 'not-in-review': {
-            return reason.issues.map(({ issue }) => issue);
-        }
-    }
-}
-const BACK_TO_READY_COLUMNS = new Set(['Blocked', 'Active', 'In Review']);
-// 着手の跡が無い Issue の列の行き先。動かさないときは undefined
-function targetColumn(column, kind) {
-    if (kind === 'blocked')
-        return RESETTABLE_COLUMNS.has(column) ? 'Blocked' : undefined;
-    return BACK_TO_READY_COLUMNS.has(column) ? 'Ready' : undefined;
-}
-function targetLabel(input, readiness) {
-    if (readiness.needsReview)
-        return input.label === NEEDS_ATTENTION_LABEL ? undefined : 'Needs Attention';
-    return input.label === NEEDS_ATTENTION_LABEL && input.hasPrerequisites ? 'Todo' : undefined;
-}
-// 人が置いた列でも、判定が読めないときでもない
-function isDecidable(column, readiness) {
-    return WORKING_COLUMNS.has(column) && readiness.reason?.code !== 'unreadable';
-}
-/**
-data-model.md の 6 の 2 つの表を当てはめる。
-対象でない・ボードに無い・判定が読めないときは undefined を返す。
-動かす先の値がボードに無いときは動かさず、missing に入れる
-*/
-function decideBoardMove(input) {
-    const { column, readiness} = input;
-    if (column === undefined || readiness === undefined || !isDecidable(column, readiness))
-        return undefined;
-    const missing = [];
-    let move = { missing };
-    if (input.hasStarted) {
-        // 着手の跡がある Issue は進めているセッションのものなので、列と札を変えない（FR-084）
-        if (readiness.kind === 'blocked' && RESETTABLE_COLUMNS.has(column)) {
-            move = { ...move, conflict: { column, issues: blockingIssues(readiness) } };
-        }
-        return move.conflict === undefined ? undefined : move;
-    }
-    const to = targetColumn(column, readiness.kind);
-    if (to !== undefined) {
-        if (to === 'Blocked' && !input.available.blocked)
-            missing.push('Blocked');
-        else
-            move = { ...move, column: { from: column, to, reason: readiness } };
-    }
-    const label = targetLabel(input, readiness);
-    if (label === 'Needs Attention' && !input.available.needsAttention)
-        missing.push('Needs Attention');
-    else if (label === 'Todo' && !input.available.todo)
-        missing.push('Todo');
-    else if (label !== undefined)
-        move = { ...move, label };
-    return move.column === undefined && move.label === undefined && missing.length === 0 ? undefined : move;
-}
-
-// JSON の null を表す定数。GraphQL の変数や JSON の出力に null が要る箇所は、これを使う。
-// `unicorn/no-null` を外すのはここ 1 か所だけにする。
-// eslint-disable-next-line unicorn/no-null -- JSON の null を表す唯一の定数
-const JSON_NULL = null;
-
-// ボードの一覧の応答を変換し、判定の入力にする。
-//
-// 入力は GitHub の GraphQL 応答（JSON）をそのまま受ける。
-// 入力の読み取りでは、キーが無いことと null を同じ「無い」として扱う。
-// transformItems の出力では、無い値を JSON_NULL にする。Python の CLI の JSON と同じ null が出る。
-// 辞書の値を取る（辞書でなければ undefined）。null は無いものとして扱う
-function member(value, key) {
-    return jsonField(value, key) ?? undefined;
-}
-// `nodes` の配列を取る（無ければ空）
-function nodesMember(value) {
-    const found = member(value, 'nodes');
-    return isJsonArray(found) ? found : [];
-}
-function stringMember(value, key) {
-    const found = member(value, key);
-    return typeof found === 'string' ? found : '';
-}
-// Python の真偽判定で偽になる値（null・false・0・空文字・空の配列・空の辞書）
-function isEmptyValue(value) {
-    if (value === undefined || value === null || value === false || value === 0 || value === '')
-        return true;
-    if (Array.isArray(value))
-        return value.length === 0;
-    return isJsonObject(value) && Object.keys(value).length === 0;
-}
-// fieldValues のうち、フィールドが条件に合う最初のノード
-function findFieldValue(item, isTarget) {
-    return nodesMember(member(item, 'fieldValues')).find(node => !isEmptyValue(node) && isTarget(member(node, 'field')));
-}
-function valueName(node) {
-    const name = member(node, 'name');
-    return typeof name === 'string' ? name : undefined;
-}
-/**
-GraphQL の戻り値から、ID の合う単一選択のフィールドの値を抽出する。見つからなければ undefined
-*/
-function extractFieldValueById(item, fieldId) {
-    return valueName(findFieldValue(item, field => stringMember(field, 'id') === fieldId));
-}
-// キーに使う文字列（文字列はそのまま、他の値は Python の str と同じ書き方）
-function displayText(value) {
-    return typeof value === 'string' ? value : pythonRepr(value);
-}
-/**
-アイテムごとの判定の表を引くキー。`owner/repo#N` の小文字で、issueReferenceKey と同じ形になる。
-リポジトリか番号が欠けたアイテムは undefined
-*/
-function boardItemKey(item) {
-    const { number } = item.content;
-    const repository = item.content.repository ?? '';
-    return repository === '' || number === undefined || number === null ? undefined : `${repository}#${displayText(number)}`.toLowerCase();
-}
-
-// Issue の本文の `## Waits for merge` の節の読み取り（contracts/prerequisite-table.md の 3）。純関数だけを置く。
-const WAITS_FOR_MERGE_HEADING = '## Waits for merge';
-const SAME_REPOSITORY_REFERENCE = /^#(\d+)$/u;
-const QUALIFIED_REFERENCE = /^([\w.-]+)\/([\w.-]+)#(\d+)$/u;
-function locateSections(lines) {
-    const sections = [];
-    for (const [index, line] of lines.entries()) {
-        if (line !== WAITS_FOR_MERGE_HEADING)
-            continue;
-        const next = lines.findIndex((candidate, position) => position > index && candidate.startsWith('## '));
-        sections.push({ start: index, end: next === -1 ? lines.length : next });
-    }
-    return sections;
-}
-function createReference(repository, digits) {
-    const number = Number(digits);
-    if (!Number.isSafeInteger(number))
-        return undefined;
-    try {
-        return createIssueReference(repository(), number);
-    }
-    catch (error) {
-        if (error instanceof ValidationFailure)
-            return undefined;
-        throw error;
-    }
-}
-function parseReference(raw, repository) {
-    const sameRepositoryNumber = SAME_REPOSITORY_REFERENCE.exec(raw)?.[1];
-    if (sameRepositoryNumber !== undefined)
-        return createReference(() => repository, sameRepositoryNumber);
-    const [, owner, name, qualifiedNumber] = QUALIFIED_REFERENCE.exec(raw) ?? [];
-    return owner === undefined || name === undefined || qualifiedNumber === undefined
-        ? undefined
-        : createReference(() => createRepositoryReference(owner, name), qualifiedNumber);
-}
-function parseLine(text, repository) {
-    if (text.trim() === '')
-        return { kind: 'blank' };
-    if (!text.startsWith('- '))
-        return { kind: 'invalid', reason: `not a list item: ${text}` };
-    const rest = text.slice(2);
-    const separator = rest.indexOf(': ');
-    if (separator === -1)
-        return { kind: 'invalid', reason: `no ': ' separator: ${text}` };
-    const reference = parseReference(rest.slice(0, separator), repository);
-    if (reference === undefined)
-        return { kind: 'invalid', reason: `invalid issue reference: ${text}` };
-    const reason = rest.slice(separator + 2).trim();
-    return reason === '' ? { kind: 'invalid', reason: `empty reason: ${text}` } : { kind: 'entry', entry: { ref: reference, reason } };
-}
-function readSection(lines, section, repository) {
-    const entries = [];
-    const seen = new Set();
-    const sectionLines = lines.slice(section.start + 1, section.end);
-    for (const line of sectionLines) {
-        const parsed = parseLine(line, repository);
-        if (parsed.kind === 'blank')
-            continue;
-        if (parsed.kind === 'invalid')
-            return { kind: 'malformed', reason: parsed.reason };
-        const key = issueReferenceKey(parsed.entry.ref);
-        if (seen.has(key))
-            return { kind: 'malformed', reason: `duplicate reference: ${key}` };
-        seen.add(key);
-        entries.push(parsed.entry);
-    }
-    return { kind: 'ok', lines: entries };
-}
-/**
-本文から `## Waits for merge` の節を読む。repository は `#N` の参照が指すリポ（本文のある Issue のリポ）
-*/
-function readWaitsForMerge(body, repository) {
-    const lines = body.split(/\r?\n/u);
-    const sections = locateSections(lines);
-    const [section] = sections;
-    if (section === undefined)
-        return { kind: 'absent' };
-    if (sections.length > 1)
-        return { kind: 'malformed', reason: `${WAITS_FOR_MERGE_HEADING} appears ${String(sections.length)} times` };
-    return readSection(lines, section, repository);
-}
-
-// GitHub の応答（REST の JSON と GraphQL の data）を読む補助。
-// Python の dict.get と as_dict に当たる。形が合わないときは、辞書や配列を空として読む。
-// 必須の値が無い、または型が違うときは GitHubAPIError にする（Python は KeyError で落ちる所）。
-const EMPTY_OBJECT = {};
-const EMPTY_ARRAY = [];
-/**
-as_dict と同じ。オブジェクトでなければ空のオブジェクト
-*/
-function asObject(value) {
-    return isJsonObject(value) ? value : EMPTY_OBJECT;
-}
-/**
-配列でなければ空の配列
-*/
-function asArray(value) {
-    return isJsonArray(value) ? value : EMPTY_ARRAY;
-}
-/**
-Python の真偽値と同じ。None・False・0・空文字・空の配列・空の辞書は偽
-*/
-function isTruthy(value) {
-    if (value === undefined || value === null || value === false || value === 0 || value === '')
-        return false;
-    if (isJsonArray(value))
-        return value.length > 0;
-    if (typeof value === 'object')
-        return Object.keys(value).length > 0;
-    return true;
-}
-/**
-`value.get(key, [])` の `nodes` の読み方。真偽値が偽の要素（None・空の辞書）を落とした配列
-*/
-function truthyNodes(value) {
-    return asArray(jsonField(value, 'nodes')).filter(node => isTruthy(node));
-}
-function throwMalformed(path) {
-    throw new GitHubAPIError(`malformed GitHub response: ${path}`);
-}
-/**
-必須の文字列。無い、または文字列でなければ GitHubAPIError
-*/
-function requireString(value, path) {
-    return typeof value === 'string' ? value : throwMalformed(path);
-}
-/**
-必須の数。無い、または数でなければ GitHubAPIError
-*/
-function requireNumber(value, path) {
-    return typeof value === 'number' ? value : throwMalformed(path);
-}
-/**
-文字列か null。無いときと文字列以外は null
-*/
-function stringOrNull(value) {
-    return typeof value === 'string' ? value : JSON_NULL;
-}
-/**
-数か null。無いときと数以外は null
-*/
-function numberOrNull(value) {
-    return typeof value === 'number' ? value : JSON_NULL;
-}
-/**
-必須の値（null でもよい）。キーが無ければ GitHubAPIError
-*/
-function requireValue(value, path) {
-    return value === undefined ? throwMalformed(path) : value;
-}
-/**
-Issue の subIssues.totalCount。無いときは 0
-*/
-function subIssuesTotal(issue) {
-    const total = jsonField(jsonField(issue, 'subIssues'), 'totalCount');
-    return typeof total === 'number' ? total : 0;
-}
-
-// GitHub GraphQL API のクエリ・mutation 文字列。
-// 先頭の 30 個は cli/core/github/queries.py を gql が送る形で写し、一致は infra/github/tests/queries.test.ts が固定する。
-// 末尾の blocked by 関係の 4 個は Python に無く、graphql-js の print の出力の形で書く。
-// 着手の判定に使う、Issue の依存関係・種別・親のフィールド。Issue の依存関係に対応しない GHES では通らない
-const ISSUE_READINESS_FIELDS = `
-              issueType {
-                name
-              }
-              subIssues(first: 1) {
-                totalCount
-              }
-              parent {
-                number
-                repository {
-                  owner {
-                    login
-                  }
-                  name
-                }
-              }
-              blockedBy(first: 1) {
-                totalCount
-              }`;
-// 一覧のクエリ。operationName が空なら無名。readinessFields は Issue の枝に足すフィールド
-function listProjectItemsQuery(operationName, readinessFields) {
-    return `query${operationName === '' ? ' ' : ` ${operationName}`}($projectId: ID!, $cursor: String, $laneFieldName: String!) {
-  node(id: $projectId) {
-    ... on ProjectV2 {
-      items(first: 100, after: $cursor) {
-        nodes {
-          id
-          updatedAt
-          fieldValues(first: 10) {
-            nodes {
-              ... on ProjectV2ItemFieldSingleSelectValue {
-                field {
-                  ... on ProjectV2SingleSelectField {
-                    id
-                    name
-                  }
-                }
-                name
-              }
-            }
-          }
-          lane: fieldValueByName(name: $laneFieldName) {
-            ... on ProjectV2ItemFieldSingleSelectValue {
-              name
-            }
-          }
-          content {
-            ... on Issue {
-              id
-              number
-              title
-              state
-              url${readinessFields}
-              labels(first: 10) {
-                nodes {
-                  name
-                }
-              }
-              repository {
-                owner {
-                  login
-                }
-                name
-              }
-            }
-            ... on PullRequest {
-              id
-              number
-              title
-              state
-              url
-              repository {
-                owner {
-                  login
-                }
-                name
-              }
-            }
-          }
-        }
-        pageInfo {
-          hasNextPage
-          endCursor
-        }
-      }
-      laneField: field(name: $laneFieldName) {
-        ... on ProjectV2SingleSelectField {
-          options {
-            name
-          }
-        }
-      }
-    }
-  }
-}`;
-}
-// プロジェクトアイテム一覧取得（ページネーション対応）
-const QUERY_LIST_PROJECT_ITEMS = listProjectItemsQuery('', ISSUE_READINESS_FIELDS);
-// 上の一覧から、Issue の依存関係に対応しない GHES で通らないフィールドを除いたもの
-const QUERY_LIST_PROJECT_ITEMS_LEGACY = listProjectItemsQuery('ListProjectItemsLegacy', '');
-// Issue Node ID・タイトル取得
-const QUERY_GET_ISSUE_NODE_ID = `query ($owner: String!, $repo: String!, $number: Int!) {
-  repository(owner: $owner, name: $repo) {
-    issue(number: $number) {
-      id
-      title
-    }
-  }
-}`;
-// プロジェクトNode ID取得（user版）
-const QUERY_GET_PROJECT_ID_USER = `query ($owner: String!, $projectNumber: Int!) {
-  user(login: $owner) {
-    projectV2(number: $projectNumber) {
-      id
-    }
-  }
-}`;
-// プロジェクトNode ID取得（organization版）
-const QUERY_GET_PROJECT_ID_ORG = `query ($owner: String!, $projectNumber: Int!) {
-  organization(login: $owner) {
-    projectV2(number: $projectNumber) {
-      id
-    }
-  }
-}`;
-// リポジトリNode ID取得
-const QUERY_GET_REPOSITORY_ID = `query ($owner: String!, $name: String!) {
-  repository(owner: $owner, name: $name) {
-    id
-  }
-}`;
-// プロジェクトにリポジトリをリンク
-const MUTATION_LINK_PROJECT_REPOSITORY = `mutation ($projectId: ID!, $repositoryId: ID!) {
-  linkProjectV2ToRepository(
-    input: { projectId: $projectId, repositoryId: $repositoryId }
-  ) {
-    repository {
-      id
-      nameWithOwner
-    }
-  }
-}`;
-// ボードにアイテム追加
-const MUTATION_ADD_TO_PROJECT = `mutation ($projectId: ID!, $contentId: ID!) {
-  addProjectV2ItemById(input: { projectId: $projectId, contentId: $contentId }) {
-    item {
-      id
-    }
-  }
-}`;
-// プロジェクトアイテムフィールド更新
-const MUTATION_UPDATE_PROJECT_ITEM_FIELD = `mutation ($projectId: ID!, $itemId: ID!, $fieldId: ID!, $optionId: String!) {
-  updateProjectV2ItemFieldValue(
-    input: {
-      projectId: $projectId
-      itemId: $itemId
-      fieldId: $fieldId
-      value: { singleSelectOptionId: $optionId }
-    }
-  ) {
-    projectV2Item {
-      id
-    }
-  }
-}`;
-// プロジェクトアイテム削除
-const MUTATION_DELETE_PROJECT_ITEM = `mutation ($projectId: ID!, $itemId: ID!) {
-  deleteProjectV2Item(input: { projectId: $projectId, itemId: $itemId }) {
-    deletedItemId
-  }
-}`;
-// サブIssue紐づけ
-const MUTATION_ADD_SUB_ISSUE = `mutation ($parentId: ID!, $childId: ID!) {
-  addSubIssue(input: { issueId: $parentId, subIssueId: $childId }) {
-    issue {
-      number
-    }
-    subIssue {
-      number
-    }
-  }
-}`;
-// リンクブランチ作成（Issueに紐づいたブランチ）
-const MUTATION_CREATE_LINKED_BRANCH = `mutation CreateLinkedBranch($input: CreateLinkedBranchInput!) {
-  createLinkedBranch(input: $input) {
-    linkedBranch {
-      ref {
-        name
-        prefix
-      }
-    }
-  }
-}`;
-// リンクブランチを作れなかったときの、作り先のリポと同じ名前の ref。id は Repository か Issue の Node ID
-const QUERY_GET_BRANCH_REF_BY_NODE = `query ($id: ID!, $qualifiedName: String!) {
-  node(id: $id) {
-    ... on Repository {
-      nameWithOwner
-      ref(qualifiedName: $qualifiedName) {
-        name
-      }
-    }
-    ... on Issue {
-      repository {
-        nameWithOwner
-        ref(qualifiedName: $qualifiedName) {
-          name
-        }
-      }
-    }
-  }
-}`;
-// Issue の Node ID と、つながったブランチ。件数は gh issue develop の ListLinkedBranches と同じ
-const QUERY_GET_ISSUE_LINKED_BRANCHES = `query ($owner: String!, $repo: String!, $number: Int!) {
-  repository(owner: $owner, name: $repo) {
-    issue(number: $number) {
-      id
-      linkedBranches(first: 30) {
-        nodes {
-          ref {
-            name
-            repository {
-              nameWithOwner
-            }
-          }
-        }
-      }
-    }
-  }
-}`;
-// Issue番号からプロジェクトアイテム取得（高速版）
-const QUERY_GET_ISSUE_PROJECT_ITEMS = `query ($owner: String!, $repo: String!, $number: Int!) {
-  repository(owner: $owner, name: $repo) {
-    issue(number: $number) {
-      projectItems(first: 20) {
-        nodes {
-          id
-          isArchived
-          project {
-            id
-          }
-          fieldValues(first: 20) {
-            nodes {
-              ... on ProjectV2ItemFieldSingleSelectValue {
-                field {
-                  ... on ProjectV2SingleSelectField {
-                    id
-                  }
-                }
-              }
-            }
-          }
-          status: fieldValueByName(name: "Status") {
-            ... on ProjectV2ItemFieldSingleSelectValue {
-              name
-              field {
-                ... on ProjectV2SingleSelectField {
-                  id
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-}`;
-// プロジェクトフィールド取得（user版）
-const QUERY_GET_PROJECT_FIELDS_USER = `query ($owner: String!, $projectNumber: Int!) {
-  user(login: $owner) {
-    projectV2(number: $projectNumber) {
-      id
-      title
-      url
-      fields(first: 50) {
-        nodes {
-          ... on ProjectV2SingleSelectField {
-            id
-            databaseId
-            name
-            options {
-              id
-              name
-              color
-              description
-            }
-          }
-          ... on ProjectV2Field {
-            id
-            name
-          }
-        }
-      }
-      views(first: 1) {
-        nodes {
-          number
-        }
-      }
-    }
-  }
-}`;
-// プロジェクトフィールド取得（organization版）
-const QUERY_GET_PROJECT_FIELDS_ORG = `query ($owner: String!, $projectNumber: Int!) {
-  organization(login: $owner) {
-    projectV2(number: $projectNumber) {
-      id
-      title
-      url
-      fields(first: 50) {
-        nodes {
-          ... on ProjectV2SingleSelectField {
-            id
-            databaseId
-            name
-            options {
-              id
-              name
-              color
-              description
-            }
-          }
-          ... on ProjectV2Field {
-            id
-            name
-          }
-        }
-      }
-      views(first: 1) {
-        nodes {
-          number
-        }
-      }
-    }
-  }
-}`;
-// プロジェクトフィールド作成（SingleSelect用）
-const MUTATION_CREATE_PROJECT_FIELD = `mutation ($projectId: ID!, $name: String!, $options: [ProjectV2SingleSelectFieldOptionInput!]!) {
-  createProjectV2Field(
-    input: {
-      projectId: $projectId
-      dataType: SINGLE_SELECT
-      name: $name
-      singleSelectOptions: $options
-    }
-  ) {
-    projectV2Field {
-      ... on ProjectV2SingleSelectField {
-        id
-        name
-        options {
-          id
-          name
-        }
-      }
-    }
-  }
-}`;
-// プロジェクトフィールドの改名。選択肢を渡さないので、選択肢の ID と各 Item の値は残る
-const MUTATION_RENAME_PROJECT_FIELD = `mutation ($fieldId: ID!, $name: String!) {
-  updateProjectV2Field(input: { fieldId: $fieldId, name: $name }) {
-    projectV2Field {
-      ... on ProjectV2SingleSelectField {
-        id
-        name
-      }
-    }
-  }
-}`;
-// プロジェクトフィールドの削除。フィールドの値も消え、戻らない
-const MUTATION_DELETE_PROJECT_FIELD = `mutation ($fieldId: ID!) {
-  deleteProjectV2Field(input: { fieldId: $fieldId }) {
-    projectV2Field {
-      ... on ProjectV2FieldCommon {
-        id
-        name
-      }
-    }
-  }
-}`;
-// プロジェクトフィールドの選択肢の置き換え（SingleSelect用。一覧の全体を送る）
-const MUTATION_UPDATE_PROJECT_FIELD = `mutation ($fieldId: ID!, $options: [ProjectV2SingleSelectFieldOptionInput!]!) {
-  updateProjectV2Field(
-    input: { fieldId: $fieldId, singleSelectOptions: $options }
-  ) {
-    projectV2Field {
-      ... on ProjectV2SingleSelectField {
-        id
-        name
-        options {
-          id
-          name
-        }
-      }
-    }
-  }
-}`;
-// Issue 種別判定用クエリ（軽量・Epic 判定専用）
-// Phase2: issueType.name == "Epic" を一次判定
-const QUERY_GET_ISSUE_KIND = `query ($owner: String!, $repo: String!, $number: Int!) {
-  repository(owner: $owner, name: $repo) {
-    issue(number: $number) {
-      number
-      state
-      issueType {
-        name
-      }
-      subIssues(first: 1) {
-        totalCount
-      }
-    }
-  }
-}`;
-// issueType フィールド非対応 GHES 向けのフォールバック（Phase1 単独）
-const QUERY_GET_ISSUE_KIND_PHASE1 = `query ($owner: String!, $repo: String!, $number: Int!) {
-  repository(owner: $owner, name: $repo) {
-    issue(number: $number) {
-      number
-      state
-      subIssues(first: 1) {
-        totalCount
-      }
-    }
-  }
-}`;
-// Issue詳細取得のクエリ。blockedByCount は前提の件数のフィールド。Issue の依存関係に対応しない GHES では通らない
-function getIssueSlimQuery(operationName, blockedByCount) {
-    return `query${operationName === '' ? ' ' : ` ${operationName}`}($owner: String!, $repo: String!, $number: Int!, $commentLimit: Int!) {
-  repository(owner: $owner, name: $repo) {
-    issue(number: $number) {
-      number
-      state
-      title
-      body
-      comments(last: $commentLimit) {
-        totalCount
-        nodes {
-          author {
-            login
-          }
-          createdAt
-          body
-        }
-      }
-      parent {
-        number
-        title
-        state
-        repository {
-          owner {
-            login
-          }
-          name
-        }
-      }
-      subIssues(first: 20) {
-        nodes {
-          number
-          state
-          title
-        }
-        pageInfo {
-          hasNextPage
-          endCursor
-        }
-      }
-      linkedBranches(first: 10) {
-        nodes {
-          ref {
-            name
-          }
-        }
-      }
-      timelineItems(itemTypes: [CONNECTED_EVENT, CROSS_REFERENCED_EVENT], first: 20) {
-        nodes {
-          ... on ConnectedEvent {
-            subject {
-              ... on PullRequest {
-                number
-                title
-                state
-              }
-            }
-          }
-          ... on CrossReferencedEvent {
-            source {
-              ... on PullRequest {
-                number
-                title
-                state
-              }
-            }
-          }
-        }
-      }${blockedByCount}
-    }
-  }
-}`;
-}
-// Issue詳細取得（スリム版 - 必要なフィールドのみ。前提の件数つき）
-const QUERY_GET_ISSUE_SLIM = getIssueSlimQuery('', `
-      blockedBy(first: 1) {
-        totalCount
-      }`);
-// 上のクエリから、前提の件数を除いたもの。Issue の依存関係を持たない GHES で読み直すのに使う
-const QUERY_GET_ISSUE_SLIM_WITHOUT_BLOCKED_BY = getIssueSlimQuery('GetIssueSlimWithoutBlockedBy', '');
-// session finish が読む PR。closing issues のリポと、既定ブランチの名前を足す
-const QUERY_GET_PULL_REQUEST_FOR_FINISH = `query ($owner: String!, $repo: String!, $number: Int!) {
-  repository(owner: $owner, name: $repo) {
-    pullRequest(number: $number) {
-      number
-      state
-      body
-      headRefName
-      baseRefName
-      isDraft
-      mergedAt
-      closingIssuesReferences(first: 10) {
-        nodes {
-          number
-          repository {
-            name
-            owner {
-              login
-            }
-          }
-        }
-      }
-      baseRepository {
-        defaultBranchRef {
-          name
-        }
-      }
-    }
-  }
-}`;
-// open の PR の一覧。dependabot の PR の待ち状態の判定に使う。ページを辿る
-// 入れ子の connection が多く、ノード数の上限に近づくので first は 25 にしている。
-// timelineItems は、2 種のイベントを合わせて last: N だと force-push が多いときに片方が押し出されるため、
-// 種類ごとに別名で最後の 1 件だけを取る。
-const QUERY_LIST_OPEN_PULL_REQUESTS = `query ($owner: String!, $repo: String!, $after: String) {
-  repository(owner: $owner, name: $repo) {
-    pullRequests(
-      first: 25
-      states: OPEN
-      after: $after
-      orderBy: { field: CREATED_AT, direction: ASC }
-    ) {
-      pageInfo {
-        hasNextPage
-        endCursor
-      }
-      nodes {
-        number
-        title
-        url
-        createdAt
-        author {
-          __typename
-          login
-        }
-        isInMergeQueue
-        autoMergeRequest {
-          enabledAt
-        }
-        mergeable
-        baseRef {
-          target {
-            ... on Commit {
-              committedDate
-            }
-          }
-        }
-        firstCommits: commits(first: 1) {
-          nodes {
-            commit {
-              message
-              signature {
-                isValid
-              }
-              author {
-                user {
-                  login
-                }
-              }
-            }
-          }
-        }
-        headCommits: commits(last: 1) {
-          nodes {
-            commit {
-              statusCheckRollup {
-                state
-              }
-            }
-          }
-        }
-        lastForcePush: timelineItems(last: 1, itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT]) {
-          nodes {
-            ... on HeadRefForcePushedEvent {
-              createdAt
-            }
-          }
-        }
-        lastDequeue: timelineItems(last: 1, itemTypes: [REMOVED_FROM_MERGE_QUEUE_EVENT]) {
-          nodes {
-            ... on RemovedFromMergeQueueEvent {
-              createdAt
-            }
-          }
-        }
-      }
-    }
-  }
-}`;
-// 前提（blocked by）を付ける。issueId が待つ側、blockingIssueId が前提
-const MUTATION_ADD_BLOCKED_BY = `mutation ($issueId: ID!, $blockingIssueId: ID!) {
-  addBlockedBy(input: { issueId: $issueId, blockingIssueId: $blockingIssueId }) {
-    issue {
-      number
-    }
-    blockingIssue {
-      number
-    }
-  }
-}`;
-// 前提（blocked by）を外す
-const MUTATION_REMOVE_BLOCKED_BY = `mutation ($issueId: ID!, $blockingIssueId: ID!) {
-  removeBlockedBy(input: { issueId: $issueId, blockingIssueId: $blockingIssueId }) {
-    issue {
-      number
-    }
-    blockingIssue {
-      number
-    }
-  }
-}`;
-const PULL_REQUEST_FIELDS = `fragment PullRequestFields on PullRequest {
-  number
-  state
-  headRefName
-  baseRefName
-  isDraft
-  isCrossRepository
-  mergedAt
-  repository {
-    owner {
-      login
-    }
-    name
-  }
-}`;
-const PREREQUISITE_ISSUE_FIELDS = `fragment PrerequisiteIssueFields on Issue {
-  id
-  number
-  state
-  title
-  repository {
-    owner {
-      login
-    }
-    name
-  }
-  issueType {
-    name
-  }
-  subIssues(first: 1) {
-    totalCount
-  }
-  projectItems(first: 20, includeArchived: false) {
-    totalCount
-    nodes {
-      project {
-        id
-      }
-      fieldValues(first: 20) {
-        nodes {
-          ...SingleSelectValueFields
-        }
-      }
-      label: fieldValueByName(name: $labelFieldName) {
-        ...SingleSelectValueFields
-      }
-    }
-  }
-  linkedBranches(first: 10) {
-    totalCount
-    nodes {
-      ref {
-        name
-        associatedPullRequests(first: 10) {
-          totalCount
-          nodes {
-            ...PullRequestFields
-          }
-        }
-      }
-    }
-  }
-  closedByPullRequestsReferences(first: 10, includeClosedPrs: true) {
-    totalCount
-    nodes {
-      ...PullRequestFields
-    }
-  }
-}`;
-const SINGLE_SELECT_VALUE_FIELDS = `fragment SingleSelectValueFields on ProjectV2ItemFieldValue {
-  ... on ProjectV2ItemFieldSingleSelectValue {
-    name
-    optionId
-    field {
-      ... on ProjectV2SingleSelectField {
-        id
-        name
-      }
-    }
-  }
-}`;
-// Issue と、その前提（blockedBy）を 1 回で読む。PR は 2 つの読み口（リンクしたブランチと Development 欄）から集める
-const QUERY_GET_ISSUE_PREREQUISITES = `query ($owner: String!, $repo: String!, $number: Int!, $labelFieldName: String!, $blockedByFirst: Int!) {
-  repository(owner: $owner, name: $repo) {
-    issue(number: $number) {
-      ...PrerequisiteIssueFields
-      body
-      parent {
-        number
-        repository {
-          owner {
-            login
-          }
-          name
-        }
-      }
-      blockedBy(first: $blockedByFirst) {
-        totalCount
-        nodes {
-          ...PrerequisiteIssueFields
-        }
-      }
-    }
-  }
-}
-
-${PREREQUISITE_ISSUE_FIELDS}
-
-${SINGLE_SELECT_VALUE_FIELDS}
-
-${PULL_REQUEST_FIELDS}`;
-// head のブランチ名で PR を引く（open・closed・merged。新しい順）
-const QUERY_LIST_PULL_REQUESTS_BY_HEAD = `query ($owner: String!, $repo: String!, $headRefName: String!) {
-  repository(owner: $owner, name: $repo) {
-    pullRequests(
-      headRefName: $headRefName
-      states: [OPEN, CLOSED, MERGED]
-      first: 20
-      orderBy: { field: CREATED_AT, direction: DESC }
-    ) {
-      pageInfo {
-        hasNextPage
-      }
-      nodes {
-        ...PullRequestFields
-      }
-    }
-  }
-}
-
-${PULL_REQUEST_FIELDS}`;
-const BLOCKED_BY_REFERENCE_FIELDS = `fragment BlockedByReferenceFields on Issue {
-  id
-  number
-  state
-  repository {
-    owner {
-      login
-    }
-    name
-  }
-}`;
-// その Issue を前提にしている Issue（blocking）の参照。PR を作った後に、待つ側の Issue を絞るために読む
-const QUERY_GET_ISSUE_BLOCKING_REFERENCES = `query ($owner: String!, $repo: String!, $number: Int!, $blockingFirst: Int!) {
-  repository(owner: $owner, name: $repo) {
-    issue(number: $number) {
-      blocking(first: $blockingFirst) {
-        totalCount
-        nodes {
-          ...BlockedByReferenceFields
-        }
-      }
-    }
-  }
-}
-
-${BLOCKED_BY_REFERENCE_FIELDS}`;
-// Issue 1 件の、指定のプロジェクトの項目と進行の列。ボード全体を読まずに、列を動かす対象を読む
-const QUERY_GET_ISSUE_BOARD_ITEM = `query ($owner: String!, $repo: String!, $number: Int!) {
-  repository(owner: $owner, name: $repo) {
-    issue(number: $number) {
-      number
-      title
-      state
-      url
-      repository {
-        owner {
-          login
-        }
-        name
-      }
-      projectItems(first: 20, includeArchived: false) {
-        nodes {
-          id
-          project {
-            id
-          }
-          fieldValues(first: 20) {
-            nodes {
-              ... on ProjectV2ItemFieldSingleSelectValue {
-                field {
-                  ... on ProjectV2SingleSelectField {
-                    id
-                    name
-                  }
-                }
-                name
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-}`;
-// Lanes のビューを作る先。所有者の種類と個人の数値の id（REST のパス）、ビューの名前、欄の databaseId
-const QUERY_GET_PROJECT_VIEW_TARGET = `query ($owner: String!, $projectNumber: Int!) {
-  repositoryOwner(login: $owner) {
-    __typename
-    ... on User {
-      databaseId
-    }
-    ... on ProjectV2Owner {
-      projectV2(number: $projectNumber) {
-        url
-        views(first: 50) {
-          nodes {
-            number
-            name
-          }
-        }
-        fields(first: 50) {
-          nodes {
-            ... on ProjectV2SingleSelectField {
-              databaseId
-              name
-            }
-          }
-        }
-      }
-    }
-  }
-}`;
-
-// 前提の読み取り（QUERY_GET_ISSUE_PREREQUISITES など）の応答を、domain/issue-readout.ts の形にする。
-function readRepository(node, path) {
-    const repository = jsonField(node, 'repository');
-    return {
-        owner: requireString(jsonField(jsonField(repository, 'owner'), 'login'), `${path}.repository.owner.login`),
-        repository: requireString(jsonField(repository, 'name'), `${path}.repository.name`),
-    };
-}
-function readState(node, allowed, path) {
-    const state = requireString(jsonField(node, 'state'), `${path}.state`);
-    const matched = allowed.find(candidate => candidate === state);
-    if (matched === undefined)
-        throw new GitHubAPIError(`malformed GitHub response: ${path}.state (${state})`);
-    return matched;
-}
-/**
-PR のノード 1 つ。`... on PullRequest` の型でない node は空で届くので、undefined を返す。
-PR なのに number が無ければ GitHubAPIError
-*/
-function readPullRequest(node) {
-    if (!isTruthy(node))
-        return undefined;
-    const path = 'pullRequest';
-    const mergedAt = jsonField(node, 'mergedAt');
-    return {
-        number: requireNumber(jsonField(node, 'number'), `${path}.number`),
-        repository: readRepository(node, path),
-        state: readState(node, ['OPEN', 'CLOSED', 'MERGED'], path),
-        headRefName: requireString(jsonField(node, 'headRefName'), `${path}.headRefName`),
-        baseRefName: requireString(jsonField(node, 'baseRefName'), `${path}.baseRefName`),
-        isDraft: jsonField(node, 'isDraft') === true,
-        isCrossRepository: jsonField(node, 'isCrossRepository') === true,
-        ...typeof mergedAt === 'string' && { mergedAt },
-    };
-}
-function readPullRequests(nodes) {
-    return nodes.map(node => readPullRequest(node)).filter(pullRequest => pullRequest !== undefined);
-}
-function readLinkedBranches(issue) {
-    return truthyNodes(jsonField(issue, 'linkedBranches'))
-        .filter(branch => isTruthy(jsonField(branch, 'ref')))
-        .map((branch) => {
-        const reference = jsonField(branch, 'ref');
-        return {
-            name: requireString(jsonField(reference, 'name'), 'linkedBranch.ref.name'),
-            pullRequests: readPullRequests(truthyNodes(jsonField(reference, 'associatedPullRequests'))),
-        };
-    });
-}
-function readFieldValue(value, fieldName) {
-    const fieldId = jsonField(jsonField(value, 'field'), 'id');
-    const optionId = jsonField(value, 'optionId');
-    const optionName = jsonField(value, 'name');
-    return typeof fieldId === 'string' && typeof optionId === 'string' && typeof optionName === 'string' ? { fieldId, fieldName, optionId, optionName } : undefined;
-}
-// 進行の欄は ID で探す。fieldName にはボード上の今の名前を入れる
-function readColumnValue(item, columnFieldId) {
-    const value = truthyNodes(jsonField(item, 'fieldValues')).find(node => jsonField(jsonField(node, 'field'), 'id') === columnFieldId);
-    const name = jsonField(jsonField(value, 'field'), 'name');
-    return readFieldValue(value, typeof name === 'string' ? name : '');
-}
-// 設定のプロジェクトのアイテムだけを見る。同じ Issue が載る別のボードの値は読まない
-function readProjectFieldValues(issue, projectId, fieldNames) {
-    return truthyNodes(jsonField(issue, 'projectItems'))
-        .flatMap(item => jsonField(jsonField(item, 'project'), 'id') === projectId
-        ? [readColumnValue(item, fieldNames.columnFieldId), readFieldValue(jsonField(item, 'label'), fieldNames.labelFieldName)]
-        : [])
-        .filter(value => value !== undefined);
-}
-function readIssue(issue, projectId, fieldNames) {
-    const issueType = jsonField(jsonField(issue, 'issueType'), 'name');
-    const number = requireNumber(jsonField(issue, 'number'), 'issue.number');
-    return {
-        id: requireString(jsonField(issue, 'id'), 'issue.id'),
-        repository: readRepository(issue, 'issue'),
-        number,
-        state: readState(issue, ['OPEN', 'CLOSED'], 'issue'),
-        title: requireString(jsonField(issue, 'title'), 'issue.title'),
-        issueType: typeof issueType === 'string' ? issueType : JSON_NULL,
-        subIssuesTotal: subIssuesTotal(issue),
-        projectFieldValues: readProjectFieldValues(issue, projectId, fieldNames),
-        linkedBranches: readLinkedBranches(issue),
-        closingPullRequests: readPullRequests(truthyNodes(jsonField(issue, 'closedByPullRequestsReferences'))),
-    };
-}
-// 件数が totalCount に足りない connection の説明。足りていれば undefined
-function shortfall(connection, name, where) {
-    const total = jsonField(connection, 'totalCount');
-    const returned = asArray(jsonField(connection, 'nodes')).length;
-    return typeof total === 'number' && returned < total ? `${name} of ${where} returned ${String(returned)} of ${String(total)}` : undefined;
-}
-// 件数の上限で取りこぼした connection の説明。取りこぼしたまま判定すると、済んだ前提を未完と誤るため
-function connectionShortfalls(issue) {
-    const { owner: login, repository } = readRepository(issue, 'issue');
-    const where = `${login}/${repository}#${String(requireNumber(jsonField(issue, 'number'), 'issue.number'))}`;
-    const linkedBranches = jsonField(issue, 'linkedBranches');
-    return [
-        shortfall(jsonField(issue, 'projectItems'), 'projectItems', where),
-        shortfall(linkedBranches, 'linkedBranches', where),
-        ...truthyNodes(linkedBranches).map(branch => shortfall(jsonField(jsonField(branch, 'ref'), 'associatedPullRequests'), 'associatedPullRequests', where)),
-        shortfall(jsonField(issue, 'closedByPullRequestsReferences'), 'closedByPullRequestsReferences', where),
-    ].filter(reason => reason !== undefined);
-}
-/**
-対象の Issue の blockedBy を読む。次のどれかなら read-failed（理由つき）。
-取りこぼしたまま前提なしと読むと、ブロック中の Issue を着手できると誤るため
-- 部分エラー（errors）で blockedBy が読めなかった
-- blockedBy が null、null の node がある、件数が totalCount に足りない
-- 対象か前提の Issue の connection が、件数の上限で取りこぼされている
-*/
-function readBlockedBy(target, projectId, fieldNames, errorMessages = []) {
-    if (errorMessages.length > 0)
-        return { kind: 'read-failed', reason: `blockedBy could not be read: ${errorMessages.join('; ')}` };
-    const blockedBy = jsonField(target, 'blockedBy');
-    if (!isTruthy(blockedBy))
-        return { kind: 'read-failed', reason: 'blockedBy is null' };
-    const total = requireNumber(jsonField(blockedBy, 'totalCount'), 'issue.blockedBy.totalCount');
-    const nodes = asArray(jsonField(blockedBy, 'nodes'));
-    if (nodes.some(node => !isTruthy(node)))
-        return { kind: 'read-failed', reason: 'blockedBy has a null node' };
-    if (nodes.length < total)
-        return { kind: 'read-failed', reason: `blockedBy returned ${String(nodes.length)} of ${String(total)} issues` };
-    const [gap] = [target, ...nodes].flatMap(issue => connectionShortfalls(issue));
-    return gap === undefined ? { kind: 'ok', issues: nodes.map(node => readIssue(node, projectId, fieldNames)) } : { kind: 'read-failed', reason: gap };
-}
-/**
-前提 1 件の参照（node ID・番号・リポ・状態）。node は BlockedByReferenceFields の形
-*/
-function readIssueReference(node) {
-    return {
-        id: requireString(jsonField(node, 'id'), 'blockedBy.nodes.id'),
-        repository: readRepository(node, 'blockedBy.nodes'),
-        number: requireNumber(jsonField(node, 'number'), 'blockedBy.nodes.number'),
-        state: readState(node, ['OPEN', 'CLOSED'], 'blockedBy.nodes'),
-    };
-}
-
-/**
-pecot-lane（利用者が Issue を分類するのに使う任意の欄）のフィールド名
-*/
-const LANE_FIELD_NAME = 'pecot-lane';
 
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは設定ディレクトリ配下のファイルと、呼び出し側が渡す .env */
 // GitHub トークン解決に使うホスト設定と .env の読み書き。cli/core/github/auth.py の移植。
@@ -24021,6 +21934,87 @@ class MutationInterval {
             resolve(undefined);
         }
     }
+}
+
+// JSON の null を表す定数。GraphQL の変数や JSON の出力に null が要る箇所は、これを使う。
+// `unicorn/no-null` を外すのはここ 1 か所だけにする。
+// eslint-disable-next-line unicorn/no-null -- JSON の null を表す唯一の定数
+const JSON_NULL = null;
+
+// GitHub の応答（REST の JSON と GraphQL の data）を読む補助。
+// Python の dict.get と as_dict に当たる。形が合わないときは、辞書や配列を空として読む。
+// 必須の値が無い、または型が違うときは GitHubAPIError にする（Python は KeyError で落ちる所）。
+const EMPTY_OBJECT = {};
+const EMPTY_ARRAY = [];
+/**
+as_dict と同じ。オブジェクトでなければ空のオブジェクト
+*/
+function asObject(value) {
+    return isJsonObject(value) ? value : EMPTY_OBJECT;
+}
+/**
+配列でなければ空の配列
+*/
+function asArray(value) {
+    return isJsonArray(value) ? value : EMPTY_ARRAY;
+}
+/**
+Python の真偽値と同じ。None・False・0・空文字・空の配列・空の辞書は偽
+*/
+function isTruthy(value) {
+    if (value === undefined || value === null || value === false || value === 0 || value === '')
+        return false;
+    if (isJsonArray(value))
+        return value.length > 0;
+    if (typeof value === 'object')
+        return Object.keys(value).length > 0;
+    return true;
+}
+/**
+`value.get(key, [])` の `nodes` の読み方。真偽値が偽の要素（None・空の辞書）を落とした配列
+*/
+function truthyNodes(value) {
+    return asArray(jsonField(value, 'nodes')).filter(node => isTruthy(node));
+}
+function throwMalformed(path) {
+    throw new GitHubAPIError(`malformed GitHub response: ${path}`);
+}
+/**
+必須の文字列。無い、または文字列でなければ GitHubAPIError
+*/
+function requireString(value, path) {
+    return typeof value === 'string' ? value : throwMalformed(path);
+}
+/**
+必須の数。無い、または数でなければ GitHubAPIError
+*/
+function requireNumber(value, path) {
+    return typeof value === 'number' ? value : throwMalformed(path);
+}
+/**
+文字列か null。無いときと文字列以外は null
+*/
+function stringOrNull(value) {
+    return typeof value === 'string' ? value : JSON_NULL;
+}
+/**
+数か null。無いときと数以外は null
+*/
+function numberOrNull(value) {
+    return typeof value === 'number' ? value : JSON_NULL;
+}
+/**
+必須の値（null でもよい）。キーが無ければ GitHubAPIError
+*/
+function requireValue(value, path) {
+    return value === undefined ? throwMalformed(path) : value;
+}
+/**
+Issue の subIssues.totalCount。無いときは 0
+*/
+function subIssuesTotal(issue) {
+    const total = jsonField(jsonField(issue, 'subIssues'), 'totalCount');
+    return typeof total === 'number' ? total : 0;
 }
 
 // GitHub API クライアントの基底（認証・REST と GraphQL の実行・エラー変換）。cli/core/github/client.py の移植。
@@ -24811,6 +22805,977 @@ or authenticate with the GitHub CLI:
     }
 }
 
+// GitHub GraphQL API のクエリ・mutation 文字列。
+// 先頭の 30 個は cli/core/github/queries.py を gql が送る形で写し、一致は infra/github/tests/queries.test.ts が固定する。
+// 末尾の blocked by 関係の 4 個は Python に無く、graphql-js の print の出力の形で書く。
+// 着手の判定に使う、Issue の依存関係・種別・親のフィールド。Issue の依存関係に対応しない GHES では通らない
+const ISSUE_READINESS_FIELDS = `
+              issueType {
+                name
+              }
+              subIssues(first: 1) {
+                totalCount
+              }
+              parent {
+                number
+                repository {
+                  owner {
+                    login
+                  }
+                  name
+                }
+              }
+              blockedBy(first: 1) {
+                totalCount
+              }`;
+// 一覧のクエリ。operationName が空なら無名。readinessFields は Issue の枝に足すフィールド
+function listProjectItemsQuery(operationName, readinessFields) {
+    return `query${operationName === '' ? ' ' : ` ${operationName}`}($projectId: ID!, $cursor: String, $laneFieldName: String!) {
+  node(id: $projectId) {
+    ... on ProjectV2 {
+      items(first: 100, after: $cursor) {
+        nodes {
+          id
+          updatedAt
+          fieldValues(first: 10) {
+            nodes {
+              ... on ProjectV2ItemFieldSingleSelectValue {
+                field {
+                  ... on ProjectV2SingleSelectField {
+                    id
+                    name
+                  }
+                }
+                name
+              }
+            }
+          }
+          lane: fieldValueByName(name: $laneFieldName) {
+            ... on ProjectV2ItemFieldSingleSelectValue {
+              name
+            }
+          }
+          content {
+            ... on Issue {
+              id
+              number
+              title
+              state
+              url${readinessFields}
+              labels(first: 10) {
+                nodes {
+                  name
+                }
+              }
+              repository {
+                owner {
+                  login
+                }
+                name
+              }
+            }
+            ... on PullRequest {
+              id
+              number
+              title
+              state
+              url
+              repository {
+                owner {
+                  login
+                }
+                name
+              }
+            }
+          }
+        }
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+      }
+      laneField: field(name: $laneFieldName) {
+        ... on ProjectV2SingleSelectField {
+          options {
+            name
+          }
+        }
+      }
+    }
+  }
+}`;
+}
+// プロジェクトアイテム一覧取得（ページネーション対応）
+const QUERY_LIST_PROJECT_ITEMS = listProjectItemsQuery('', ISSUE_READINESS_FIELDS);
+// 上の一覧から、Issue の依存関係に対応しない GHES で通らないフィールドを除いたもの
+const QUERY_LIST_PROJECT_ITEMS_LEGACY = listProjectItemsQuery('ListProjectItemsLegacy', '');
+// Issue Node ID・タイトル取得
+const QUERY_GET_ISSUE_NODE_ID = `query ($owner: String!, $repo: String!, $number: Int!) {
+  repository(owner: $owner, name: $repo) {
+    issue(number: $number) {
+      id
+      title
+    }
+  }
+}`;
+// プロジェクトNode ID取得（user版）
+const QUERY_GET_PROJECT_ID_USER = `query ($owner: String!, $projectNumber: Int!) {
+  user(login: $owner) {
+    projectV2(number: $projectNumber) {
+      id
+    }
+  }
+}`;
+// プロジェクトNode ID取得（organization版）
+const QUERY_GET_PROJECT_ID_ORG = `query ($owner: String!, $projectNumber: Int!) {
+  organization(login: $owner) {
+    projectV2(number: $projectNumber) {
+      id
+    }
+  }
+}`;
+// リポジトリNode ID取得
+const QUERY_GET_REPOSITORY_ID = `query ($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    id
+  }
+}`;
+// プロジェクトにリポジトリをリンク
+const MUTATION_LINK_PROJECT_REPOSITORY = `mutation ($projectId: ID!, $repositoryId: ID!) {
+  linkProjectV2ToRepository(
+    input: { projectId: $projectId, repositoryId: $repositoryId }
+  ) {
+    repository {
+      id
+      nameWithOwner
+    }
+  }
+}`;
+// ボードにアイテム追加
+const MUTATION_ADD_TO_PROJECT = `mutation ($projectId: ID!, $contentId: ID!) {
+  addProjectV2ItemById(input: { projectId: $projectId, contentId: $contentId }) {
+    item {
+      id
+    }
+  }
+}`;
+// プロジェクトアイテムフィールド更新
+const MUTATION_UPDATE_PROJECT_ITEM_FIELD = `mutation ($projectId: ID!, $itemId: ID!, $fieldId: ID!, $optionId: String!) {
+  updateProjectV2ItemFieldValue(
+    input: {
+      projectId: $projectId
+      itemId: $itemId
+      fieldId: $fieldId
+      value: { singleSelectOptionId: $optionId }
+    }
+  ) {
+    projectV2Item {
+      id
+    }
+  }
+}`;
+// プロジェクトアイテム削除
+const MUTATION_DELETE_PROJECT_ITEM = `mutation ($projectId: ID!, $itemId: ID!) {
+  deleteProjectV2Item(input: { projectId: $projectId, itemId: $itemId }) {
+    deletedItemId
+  }
+}`;
+// サブIssue紐づけ
+const MUTATION_ADD_SUB_ISSUE = `mutation ($parentId: ID!, $childId: ID!) {
+  addSubIssue(input: { issueId: $parentId, subIssueId: $childId }) {
+    issue {
+      number
+    }
+    subIssue {
+      number
+    }
+  }
+}`;
+// リンクブランチ作成（Issueに紐づいたブランチ）
+const MUTATION_CREATE_LINKED_BRANCH = `mutation CreateLinkedBranch($input: CreateLinkedBranchInput!) {
+  createLinkedBranch(input: $input) {
+    linkedBranch {
+      ref {
+        name
+        prefix
+      }
+    }
+  }
+}`;
+// リンクブランチを作れなかったときの、作り先のリポと同じ名前の ref。id は Repository か Issue の Node ID
+const QUERY_GET_BRANCH_REF_BY_NODE = `query ($id: ID!, $qualifiedName: String!) {
+  node(id: $id) {
+    ... on Repository {
+      nameWithOwner
+      ref(qualifiedName: $qualifiedName) {
+        name
+      }
+    }
+    ... on Issue {
+      repository {
+        nameWithOwner
+        ref(qualifiedName: $qualifiedName) {
+          name
+        }
+      }
+    }
+  }
+}`;
+// Issue の Node ID と、つながったブランチ。件数は gh issue develop の ListLinkedBranches と同じ
+const QUERY_GET_ISSUE_LINKED_BRANCHES = `query ($owner: String!, $repo: String!, $number: Int!) {
+  repository(owner: $owner, name: $repo) {
+    issue(number: $number) {
+      id
+      linkedBranches(first: 30) {
+        nodes {
+          ref {
+            name
+            repository {
+              nameWithOwner
+            }
+          }
+        }
+      }
+    }
+  }
+}`;
+// Issue番号からプロジェクトアイテム取得（高速版）
+const QUERY_GET_ISSUE_PROJECT_ITEMS = `query ($owner: String!, $repo: String!, $number: Int!) {
+  repository(owner: $owner, name: $repo) {
+    issue(number: $number) {
+      projectItems(first: 20) {
+        nodes {
+          id
+          isArchived
+          project {
+            id
+          }
+          fieldValues(first: 20) {
+            nodes {
+              ... on ProjectV2ItemFieldSingleSelectValue {
+                field {
+                  ... on ProjectV2SingleSelectField {
+                    id
+                  }
+                }
+              }
+            }
+          }
+          status: fieldValueByName(name: "Status") {
+            ... on ProjectV2ItemFieldSingleSelectValue {
+              name
+              field {
+                ... on ProjectV2SingleSelectField {
+                  id
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}`;
+// プロジェクトフィールド取得（user版）
+const QUERY_GET_PROJECT_FIELDS_USER = `query ($owner: String!, $projectNumber: Int!) {
+  user(login: $owner) {
+    projectV2(number: $projectNumber) {
+      id
+      title
+      url
+      fields(first: 50) {
+        nodes {
+          ... on ProjectV2SingleSelectField {
+            id
+            databaseId
+            name
+            options {
+              id
+              name
+              color
+              description
+            }
+          }
+          ... on ProjectV2Field {
+            id
+            name
+          }
+        }
+      }
+      views(first: 1) {
+        nodes {
+          number
+        }
+      }
+    }
+  }
+}`;
+// プロジェクトフィールド取得（organization版）
+const QUERY_GET_PROJECT_FIELDS_ORG = `query ($owner: String!, $projectNumber: Int!) {
+  organization(login: $owner) {
+    projectV2(number: $projectNumber) {
+      id
+      title
+      url
+      fields(first: 50) {
+        nodes {
+          ... on ProjectV2SingleSelectField {
+            id
+            databaseId
+            name
+            options {
+              id
+              name
+              color
+              description
+            }
+          }
+          ... on ProjectV2Field {
+            id
+            name
+          }
+        }
+      }
+      views(first: 1) {
+        nodes {
+          number
+        }
+      }
+    }
+  }
+}`;
+// プロジェクトフィールド作成（SingleSelect用）
+const MUTATION_CREATE_PROJECT_FIELD = `mutation ($projectId: ID!, $name: String!, $options: [ProjectV2SingleSelectFieldOptionInput!]!) {
+  createProjectV2Field(
+    input: {
+      projectId: $projectId
+      dataType: SINGLE_SELECT
+      name: $name
+      singleSelectOptions: $options
+    }
+  ) {
+    projectV2Field {
+      ... on ProjectV2SingleSelectField {
+        id
+        name
+        options {
+          id
+          name
+        }
+      }
+    }
+  }
+}`;
+// プロジェクトフィールドの改名。選択肢を渡さないので、選択肢の ID と各 Item の値は残る
+const MUTATION_RENAME_PROJECT_FIELD = `mutation ($fieldId: ID!, $name: String!) {
+  updateProjectV2Field(input: { fieldId: $fieldId, name: $name }) {
+    projectV2Field {
+      ... on ProjectV2SingleSelectField {
+        id
+        name
+      }
+    }
+  }
+}`;
+// プロジェクトフィールドの削除。フィールドの値も消え、戻らない
+const MUTATION_DELETE_PROJECT_FIELD = `mutation ($fieldId: ID!) {
+  deleteProjectV2Field(input: { fieldId: $fieldId }) {
+    projectV2Field {
+      ... on ProjectV2FieldCommon {
+        id
+        name
+      }
+    }
+  }
+}`;
+// プロジェクトフィールドの選択肢の置き換え（SingleSelect用。一覧の全体を送る）
+const MUTATION_UPDATE_PROJECT_FIELD = `mutation ($fieldId: ID!, $options: [ProjectV2SingleSelectFieldOptionInput!]!) {
+  updateProjectV2Field(
+    input: { fieldId: $fieldId, singleSelectOptions: $options }
+  ) {
+    projectV2Field {
+      ... on ProjectV2SingleSelectField {
+        id
+        name
+        options {
+          id
+          name
+        }
+      }
+    }
+  }
+}`;
+// Issue 種別判定用クエリ（軽量・Epic 判定専用）
+// Phase2: issueType.name == "Epic" を一次判定
+const QUERY_GET_ISSUE_KIND = `query ($owner: String!, $repo: String!, $number: Int!) {
+  repository(owner: $owner, name: $repo) {
+    issue(number: $number) {
+      number
+      state
+      issueType {
+        name
+      }
+      subIssues(first: 1) {
+        totalCount
+      }
+    }
+  }
+}`;
+// issueType フィールド非対応 GHES 向けのフォールバック（Phase1 単独）
+const QUERY_GET_ISSUE_KIND_PHASE1 = `query ($owner: String!, $repo: String!, $number: Int!) {
+  repository(owner: $owner, name: $repo) {
+    issue(number: $number) {
+      number
+      state
+      subIssues(first: 1) {
+        totalCount
+      }
+    }
+  }
+}`;
+// Issue詳細取得のクエリ。blockedByCount は前提の件数のフィールド。Issue の依存関係に対応しない GHES では通らない
+function getIssueSlimQuery(operationName, blockedByCount) {
+    return `query${operationName === '' ? ' ' : ` ${operationName}`}($owner: String!, $repo: String!, $number: Int!, $commentLimit: Int!) {
+  repository(owner: $owner, name: $repo) {
+    issue(number: $number) {
+      number
+      state
+      title
+      body
+      comments(last: $commentLimit) {
+        totalCount
+        nodes {
+          author {
+            login
+          }
+          createdAt
+          body
+        }
+      }
+      parent {
+        number
+        title
+        state
+        repository {
+          owner {
+            login
+          }
+          name
+        }
+      }
+      subIssues(first: 20) {
+        nodes {
+          number
+          state
+          title
+        }
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+      }
+      linkedBranches(first: 10) {
+        nodes {
+          ref {
+            name
+          }
+        }
+      }
+      timelineItems(itemTypes: [CONNECTED_EVENT, CROSS_REFERENCED_EVENT], first: 20) {
+        nodes {
+          ... on ConnectedEvent {
+            subject {
+              ... on PullRequest {
+                number
+                title
+                state
+              }
+            }
+          }
+          ... on CrossReferencedEvent {
+            source {
+              ... on PullRequest {
+                number
+                title
+                state
+              }
+            }
+          }
+        }
+      }${blockedByCount}
+    }
+  }
+}`;
+}
+// Issue詳細取得（スリム版 - 必要なフィールドのみ。前提の件数つき）
+const QUERY_GET_ISSUE_SLIM = getIssueSlimQuery('', `
+      blockedBy(first: 1) {
+        totalCount
+      }`);
+// 上のクエリから、前提の件数を除いたもの。Issue の依存関係を持たない GHES で読み直すのに使う
+const QUERY_GET_ISSUE_SLIM_WITHOUT_BLOCKED_BY = getIssueSlimQuery('GetIssueSlimWithoutBlockedBy', '');
+// session finish が読む PR。closing issues のリポと、既定ブランチの名前を足す
+const QUERY_GET_PULL_REQUEST_FOR_FINISH = `query ($owner: String!, $repo: String!, $number: Int!) {
+  repository(owner: $owner, name: $repo) {
+    pullRequest(number: $number) {
+      number
+      state
+      body
+      headRefName
+      baseRefName
+      isDraft
+      closingIssuesReferences(first: 10) {
+        nodes {
+          number
+          repository {
+            name
+            owner {
+              login
+            }
+          }
+        }
+      }
+      baseRepository {
+        defaultBranchRef {
+          name
+        }
+      }
+    }
+  }
+}`;
+// open の PR の一覧。dependabot の PR の待ち状態の判定に使う。ページを辿る
+// 入れ子の connection が多く、ノード数の上限に近づくので first は 25 にしている。
+// timelineItems は、2 種のイベントを合わせて last: N だと force-push が多いときに片方が押し出されるため、
+// 種類ごとに別名で最後の 1 件だけを取る。
+const QUERY_LIST_OPEN_PULL_REQUESTS = `query ($owner: String!, $repo: String!, $after: String) {
+  repository(owner: $owner, name: $repo) {
+    pullRequests(
+      first: 25
+      states: OPEN
+      after: $after
+      orderBy: { field: CREATED_AT, direction: ASC }
+    ) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        number
+        title
+        url
+        createdAt
+        author {
+          __typename
+          login
+        }
+        isInMergeQueue
+        autoMergeRequest {
+          enabledAt
+        }
+        mergeable
+        baseRef {
+          target {
+            ... on Commit {
+              committedDate
+            }
+          }
+        }
+        firstCommits: commits(first: 1) {
+          nodes {
+            commit {
+              message
+              signature {
+                isValid
+              }
+              author {
+                user {
+                  login
+                }
+              }
+            }
+          }
+        }
+        headCommits: commits(last: 1) {
+          nodes {
+            commit {
+              statusCheckRollup {
+                state
+              }
+            }
+          }
+        }
+        lastForcePush: timelineItems(last: 1, itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT]) {
+          nodes {
+            ... on HeadRefForcePushedEvent {
+              createdAt
+            }
+          }
+        }
+        lastDequeue: timelineItems(last: 1, itemTypes: [REMOVED_FROM_MERGE_QUEUE_EVENT]) {
+          nodes {
+            ... on RemovedFromMergeQueueEvent {
+              createdAt
+            }
+          }
+        }
+      }
+    }
+  }
+}`;
+// 前提（blocked by）を付ける。issueId が待つ側、blockingIssueId が前提
+const MUTATION_ADD_BLOCKED_BY = `mutation ($issueId: ID!, $blockingIssueId: ID!) {
+  addBlockedBy(input: { issueId: $issueId, blockingIssueId: $blockingIssueId }) {
+    issue {
+      number
+    }
+    blockingIssue {
+      number
+    }
+  }
+}`;
+// 前提（blocked by）を外す
+const MUTATION_REMOVE_BLOCKED_BY = `mutation ($issueId: ID!, $blockingIssueId: ID!) {
+  removeBlockedBy(input: { issueId: $issueId, blockingIssueId: $blockingIssueId }) {
+    issue {
+      number
+    }
+    blockingIssue {
+      number
+    }
+  }
+}`;
+const PULL_REQUEST_FIELDS = `fragment PullRequestFields on PullRequest {
+  number
+  state
+  headRefName
+  baseRefName
+  isDraft
+  isCrossRepository
+  mergedAt
+  repository {
+    owner {
+      login
+    }
+    name
+  }
+}`;
+const PREREQUISITE_ISSUE_FIELDS = `fragment PrerequisiteIssueFields on Issue {
+  id
+  number
+  state
+  title
+  repository {
+    owner {
+      login
+    }
+    name
+  }
+  issueType {
+    name
+  }
+  subIssues(first: 1) {
+    totalCount
+  }
+  projectItems(first: 20, includeArchived: false) {
+    totalCount
+    nodes {
+      project {
+        id
+      }
+      fieldValues(first: 20) {
+        nodes {
+          ...SingleSelectValueFields
+        }
+      }
+      label: fieldValueByName(name: $labelFieldName) {
+        ...SingleSelectValueFields
+      }
+    }
+  }
+  linkedBranches(first: 10) {
+    totalCount
+    nodes {
+      ref {
+        name
+        associatedPullRequests(first: 10) {
+          totalCount
+          nodes {
+            ...PullRequestFields
+          }
+        }
+      }
+    }
+  }
+  closedByPullRequestsReferences(first: 10, includeClosedPrs: true) {
+    totalCount
+    nodes {
+      ...PullRequestFields
+    }
+  }
+}`;
+const SINGLE_SELECT_VALUE_FIELDS = `fragment SingleSelectValueFields on ProjectV2ItemFieldValue {
+  ... on ProjectV2ItemFieldSingleSelectValue {
+    name
+    optionId
+    field {
+      ... on ProjectV2SingleSelectField {
+        id
+        name
+      }
+    }
+  }
+}`;
+// Issue と、その前提（blockedBy）を 1 回で読む。PR は 2 つの読み口（リンクしたブランチと Development 欄）から集める
+const QUERY_GET_ISSUE_PREREQUISITES = `query ($owner: String!, $repo: String!, $number: Int!, $labelFieldName: String!, $blockedByFirst: Int!) {
+  repository(owner: $owner, name: $repo) {
+    issue(number: $number) {
+      ...PrerequisiteIssueFields
+      body
+      parent {
+        number
+        repository {
+          owner {
+            login
+          }
+          name
+        }
+      }
+      blockedBy(first: $blockedByFirst) {
+        totalCount
+        nodes {
+          ...PrerequisiteIssueFields
+        }
+      }
+    }
+  }
+}
+
+${PREREQUISITE_ISSUE_FIELDS}
+
+${SINGLE_SELECT_VALUE_FIELDS}
+
+${PULL_REQUEST_FIELDS}`;
+// head のブランチ名で PR を引く（open・closed・merged。新しい順）
+const QUERY_LIST_PULL_REQUESTS_BY_HEAD = `query ($owner: String!, $repo: String!, $headRefName: String!) {
+  repository(owner: $owner, name: $repo) {
+    pullRequests(
+      headRefName: $headRefName
+      states: [OPEN, CLOSED, MERGED]
+      first: 20
+      orderBy: { field: CREATED_AT, direction: DESC }
+    ) {
+      pageInfo {
+        hasNextPage
+      }
+      nodes {
+        ...PullRequestFields
+      }
+    }
+  }
+}
+
+${PULL_REQUEST_FIELDS}`;
+// Lanes のビューを作る先。所有者の種類と個人の数値の id（REST のパス）、ビューの名前、欄の databaseId
+const QUERY_GET_PROJECT_VIEW_TARGET = `query ($owner: String!, $projectNumber: Int!) {
+  repositoryOwner(login: $owner) {
+    __typename
+    ... on User {
+      databaseId
+    }
+    ... on ProjectV2Owner {
+      projectV2(number: $projectNumber) {
+        url
+        views(first: 50) {
+          nodes {
+            number
+            name
+          }
+        }
+        fields(first: 50) {
+          nodes {
+            ... on ProjectV2SingleSelectField {
+              databaseId
+              name
+            }
+          }
+        }
+      }
+    }
+  }
+}`;
+
+// 前提の読み取り（QUERY_GET_ISSUE_PREREQUISITES など）の応答を、domain/issue-readout.ts の形にする。
+function readRepository(node, path) {
+    const repository = jsonField(node, 'repository');
+    return {
+        owner: requireString(jsonField(jsonField(repository, 'owner'), 'login'), `${path}.repository.owner.login`),
+        repository: requireString(jsonField(repository, 'name'), `${path}.repository.name`),
+    };
+}
+function readState(node, allowed, path) {
+    const state = requireString(jsonField(node, 'state'), `${path}.state`);
+    const matched = allowed.find(candidate => candidate === state);
+    if (matched === undefined)
+        throw new GitHubAPIError(`malformed GitHub response: ${path}.state (${state})`);
+    return matched;
+}
+/**
+PR のノード 1 つ。`... on PullRequest` の型でない node は空で届くので、undefined を返す。
+PR なのに number が無ければ GitHubAPIError
+*/
+function readPullRequest(node) {
+    if (!isTruthy(node))
+        return undefined;
+    const path = 'pullRequest';
+    const mergedAt = jsonField(node, 'mergedAt');
+    return {
+        number: requireNumber(jsonField(node, 'number'), `${path}.number`),
+        repository: readRepository(node, path),
+        state: readState(node, ['OPEN', 'CLOSED', 'MERGED'], path),
+        headRefName: requireString(jsonField(node, 'headRefName'), `${path}.headRefName`),
+        baseRefName: requireString(jsonField(node, 'baseRefName'), `${path}.baseRefName`),
+        isDraft: jsonField(node, 'isDraft') === true,
+        isCrossRepository: jsonField(node, 'isCrossRepository') === true,
+        ...typeof mergedAt === 'string' && { mergedAt },
+    };
+}
+function readPullRequests(nodes) {
+    return nodes.map(node => readPullRequest(node)).filter(pullRequest => pullRequest !== undefined);
+}
+function readLinkedBranches(issue) {
+    return truthyNodes(jsonField(issue, 'linkedBranches'))
+        .filter(branch => isTruthy(jsonField(branch, 'ref')))
+        .map((branch) => {
+        const reference = jsonField(branch, 'ref');
+        return {
+            name: requireString(jsonField(reference, 'name'), 'linkedBranch.ref.name'),
+            pullRequests: readPullRequests(truthyNodes(jsonField(reference, 'associatedPullRequests'))),
+        };
+    });
+}
+function readFieldValue(value, fieldName) {
+    const fieldId = jsonField(jsonField(value, 'field'), 'id');
+    const optionId = jsonField(value, 'optionId');
+    const optionName = jsonField(value, 'name');
+    return typeof fieldId === 'string' && typeof optionId === 'string' && typeof optionName === 'string' ? { fieldId, fieldName, optionId, optionName } : undefined;
+}
+// 進行の欄は ID で探す。fieldName にはボード上の今の名前を入れる
+function readColumnValue(item, columnFieldId) {
+    const value = truthyNodes(jsonField(item, 'fieldValues')).find(node => jsonField(jsonField(node, 'field'), 'id') === columnFieldId);
+    const name = jsonField(jsonField(value, 'field'), 'name');
+    return readFieldValue(value, typeof name === 'string' ? name : '');
+}
+// 設定のプロジェクトのアイテムだけを見る。同じ Issue が載る別のボードの値は読まない
+function readProjectFieldValues(issue, projectId, fieldNames) {
+    return truthyNodes(jsonField(issue, 'projectItems'))
+        .flatMap(item => jsonField(jsonField(item, 'project'), 'id') === projectId
+        ? [readColumnValue(item, fieldNames.columnFieldId), readFieldValue(jsonField(item, 'label'), fieldNames.labelFieldName)]
+        : [])
+        .filter(value => value !== undefined);
+}
+function readIssue(issue, projectId, fieldNames) {
+    const issueType = jsonField(jsonField(issue, 'issueType'), 'name');
+    const number = requireNumber(jsonField(issue, 'number'), 'issue.number');
+    return {
+        id: requireString(jsonField(issue, 'id'), 'issue.id'),
+        repository: readRepository(issue, 'issue'),
+        number,
+        state: readState(issue, ['OPEN', 'CLOSED'], 'issue'),
+        title: requireString(jsonField(issue, 'title'), 'issue.title'),
+        issueType: typeof issueType === 'string' ? issueType : JSON_NULL,
+        subIssuesTotal: subIssuesTotal(issue),
+        projectFieldValues: readProjectFieldValues(issue, projectId, fieldNames),
+        linkedBranches: readLinkedBranches(issue),
+        closingPullRequests: readPullRequests(truthyNodes(jsonField(issue, 'closedByPullRequestsReferences'))),
+    };
+}
+// 件数が totalCount に足りない connection の説明。足りていれば undefined
+function shortfall(connection, name, where) {
+    const total = jsonField(connection, 'totalCount');
+    const returned = asArray(jsonField(connection, 'nodes')).length;
+    return typeof total === 'number' && returned < total ? `${name} of ${where} returned ${String(returned)} of ${String(total)}` : undefined;
+}
+// 件数の上限で取りこぼした connection の説明。取りこぼしたまま判定すると、済んだ前提を未完と誤るため
+function connectionShortfalls(issue) {
+    const { owner: login, repository } = readRepository(issue, 'issue');
+    const where = `${login}/${repository}#${String(requireNumber(jsonField(issue, 'number'), 'issue.number'))}`;
+    const linkedBranches = jsonField(issue, 'linkedBranches');
+    return [
+        shortfall(jsonField(issue, 'projectItems'), 'projectItems', where),
+        shortfall(linkedBranches, 'linkedBranches', where),
+        ...truthyNodes(linkedBranches).map(branch => shortfall(jsonField(jsonField(branch, 'ref'), 'associatedPullRequests'), 'associatedPullRequests', where)),
+        shortfall(jsonField(issue, 'closedByPullRequestsReferences'), 'closedByPullRequestsReferences', where),
+    ].filter(reason => reason !== undefined);
+}
+/**
+対象の Issue の blockedBy を読む。次のどれかなら read-failed（理由つき）。
+取りこぼしたまま前提なしと読むと、ブロック中の Issue を着手できると誤るため
+- 部分エラー（errors）で blockedBy が読めなかった
+- blockedBy が null、null の node がある、件数が totalCount に足りない
+- 対象か前提の Issue の connection が、件数の上限で取りこぼされている
+*/
+function readBlockedBy(target, projectId, fieldNames, errorMessages = []) {
+    if (errorMessages.length > 0)
+        return { kind: 'read-failed', reason: `blockedBy could not be read: ${errorMessages.join('; ')}` };
+    const blockedBy = jsonField(target, 'blockedBy');
+    if (!isTruthy(blockedBy))
+        return { kind: 'read-failed', reason: 'blockedBy is null' };
+    const total = requireNumber(jsonField(blockedBy, 'totalCount'), 'issue.blockedBy.totalCount');
+    const nodes = asArray(jsonField(blockedBy, 'nodes'));
+    if (nodes.some(node => !isTruthy(node)))
+        return { kind: 'read-failed', reason: 'blockedBy has a null node' };
+    if (nodes.length < total)
+        return { kind: 'read-failed', reason: `blockedBy returned ${String(nodes.length)} of ${String(total)} issues` };
+    const [gap] = [target, ...nodes].flatMap(issue => connectionShortfalls(issue));
+    return gap === undefined ? { kind: 'ok', issues: nodes.map(node => readIssue(node, projectId, fieldNames)) } : { kind: 'read-failed', reason: gap };
+}
+
+// ボードの一覧の応答を変換し、判定の入力にする。
+//
+// 入力は GitHub の GraphQL 応答（JSON）をそのまま受ける。
+// 入力の読み取りでは、キーが無いことと null を同じ「無い」として扱う。
+// transformItems の出力では、無い値を JSON_NULL にする。Python の CLI の JSON と同じ null が出る。
+// 辞書の値を取る（辞書でなければ undefined）。null は無いものとして扱う
+function member(value, key) {
+    return jsonField(value, key) ?? undefined;
+}
+// `nodes` の配列を取る（無ければ空）
+function nodesMember(value) {
+    const found = member(value, 'nodes');
+    return isJsonArray(found) ? found : [];
+}
+function stringMember(value, key) {
+    const found = member(value, key);
+    return typeof found === 'string' ? found : '';
+}
+// Python の真偽判定で偽になる値（null・false・0・空文字・空の配列・空の辞書）
+function isEmptyValue(value) {
+    if (value === undefined || value === null || value === false || value === 0 || value === '')
+        return true;
+    if (Array.isArray(value))
+        return value.length === 0;
+    return isJsonObject(value) && Object.keys(value).length === 0;
+}
+// fieldValues のうち、フィールドが条件に合う最初のノード
+function findFieldValue(item, isTarget) {
+    return nodesMember(member(item, 'fieldValues')).find(node => !isEmptyValue(node) && isTarget(member(node, 'field')));
+}
+function valueName(node) {
+    const name = member(node, 'name');
+    return typeof name === 'string' ? name : undefined;
+}
+/**
+GraphQL の戻り値から、ID の合う単一選択のフィールドの値を抽出する。見つからなければ undefined
+*/
+function extractFieldValueById(item, fieldId) {
+    return valueName(findFieldValue(item, field => stringMember(field, 'id') === fieldId));
+}
+
+/**
+pecot-lane（利用者が Issue を分類するのに使う任意の欄）のフィールド名
+*/
+const LANE_FIELD_NAME = 'pecot-lane';
+
 // GET /rate_limit の応答から、レート制限が解除される時刻を読む。クライアントと、gh api の出力を読む処理が共有する。
 const RESOURCES = ['core', 'graphql'];
 /**
@@ -25429,32 +24394,6 @@ class ProjectsApi extends ReposApi {
         return item === undefined ? undefined : requireString(jsonField(item, 'id'), 'projectItems.nodes.id');
     }
     /**
-    Issue 1 件の、指定のプロジェクトの項目を、readBoard の一覧の項目と同じ形で返す（札は含めない）。
-    workflow は進行の列の値で、空なら null。Issue やリポジトリが無い、またはプロジェクトに無ければ undefined
-    */
-    async getIssueBoardItem(projectId, owner, repository, issueNumber, workflowFieldId) {
-        const result = await this.executeGraphql(QUERY_GET_ISSUE_BOARD_ITEM, { owner, repo: repository, number: issueNumber });
-        const issue = jsonField(jsonField(result, 'repository'), 'issue');
-        if (!isTruthy(issue))
-            return undefined;
-        const item = truthyNodes(jsonField(issue, 'projectItems')).find(node => jsonField(jsonField(node, 'project'), 'id') === projectId);
-        if (item === undefined)
-            return undefined;
-        const workflow = extractFieldValueById(item, workflowFieldId);
-        const owning = jsonField(issue, 'repository');
-        return {
-            id: requireString(jsonField(item, 'id'), 'projectItems.nodes.id'),
-            workflow: typeof workflow === 'string' ? workflow : JSON_NULL,
-            title: jsonField(issue, 'title') ?? '',
-            content: {
-                number: jsonField(issue, 'number') ?? JSON_NULL,
-                state: jsonField(issue, 'state') ?? JSON_NULL,
-                url: jsonField(issue, 'url') ?? JSON_NULL,
-                repository: `${requireString(jsonField(jsonField(owning, 'owner'), 'login'), 'issue.repository.owner.login')}/${requireString(jsonField(owning, 'name'), 'issue.repository.name')}`,
-            },
-        };
-    }
-    /**
     プロジェクトアイテムで値が入っている単一選択フィールドの ID を取る。アイテムが見つからなければ空
     */
     async getItemSetFieldIds(projectId, owner, repository, issueNumber, itemId) {
@@ -25608,7 +24547,7 @@ function isIssueTypeSchemaError(error) {
     return isSchemaError(error) && error.message.includes('issueType');
 }
 const DEPENDENCIES_UNSUPPORTED = 'this GitHub Enterprise Server does not support issue dependencies (blockedBy); version 3.19 or later is required';
-// 依存関係のフィールド（blockedBy・blocking・addBlockedBy・removeBlockedBy）と issueType に対応しない GHES（3.19 より前）。
+// 依存関係のフィールド（blockedBy・addBlockedBy・removeBlockedBy）と issueType に対応しない GHES（3.19 より前）。
 // そのスキーマの失敗なら、分かる失敗に替える
 function asDependenciesError(error) {
     return isSchemaError(error) && /blockedBy|blocking|issueType/iu.test(error.message) ? new DependenciesUnsupportedError(DEPENDENCIES_UNSUPPORTED, { cause: error }) : error;
@@ -25616,24 +24555,6 @@ function asDependenciesError(error) {
 // 部分エラーのうち、対象の Issue の blockedBy の下のもの
 function isBlockedByPath(path) {
     return path[0] === 'repository' && path[1] === 'issue' && path[2] === 'blockedBy';
-}
-// 部分エラーのうち、対象の Issue の blocking の下のもの
-function isBlockingPath(path) {
-    return path[0] === 'repository' && path[1] === 'issue' && path[2] === 'blocking';
-}
-// GitHub は無い Issue・リポを、data の null と、その道筋の NOT_FOUND の errors で返す。null を見て GitHubNotFoundError にする
-function isIssueOrRepositoryPath(path) {
-    return path[0] === 'repository' && (path.length === 1 || (path[1] === 'issue' && path.length === 2));
-}
-// blockedBy（または blocking）の connection を参照にする。件数が足りないのは呼ぶ側が見るので、ここでは失敗にしない
-function readBlockedByReferences(connection, field = 'blockedBy') {
-    if (!isTruthy(connection))
-        return { kind: 'read-failed', reason: `${field} is null` };
-    const nodes = asArray(jsonField(connection, 'nodes'));
-    if (nodes.some(node => !isTruthy(node)))
-        return { kind: 'read-failed', reason: `${field} has a null node` };
-    const issues = nodes.map(node => readIssueReference(node));
-    return { kind: 'ok', total: requireNumber(jsonField(connection, 'totalCount'), `${field}.totalCount`), issues };
 }
 function numberOrUndefined(value) {
     return typeof value === 'number' ? value : undefined;
@@ -25719,7 +24640,7 @@ class IssuesApi extends ProjectsApi {
     }
     // issueType フィールド非対応の GHES 用の判定
     async getIssueKindPhase1(owner, repository, number) {
-        const result = await this.executeGraphql(QUERY_GET_ISSUE_KIND_PHASE1, { owner, repo: repository, number });
+        const result = await this.queryIssue(QUERY_GET_ISSUE_KIND_PHASE1, { owner, repo: repository, number });
         const issue = issueNode(result, owner, repository, number);
         return {
             number: requireNumber(jsonField(issue, 'number'), 'issue.number'),
@@ -25890,31 +24811,13 @@ class IssuesApi extends ProjectsApi {
         };
     }
     /**
-    その Issue を前提にしている Issue（blocking 先頭 blockingFirst 件）の参照と、全体の件数を読む。
-    total が issues の数より多ければ、読めなかった分がある。blocking の部分エラーと null の node は read-failed。
-    Issue の依存関係に対応しない GHES は DependenciesUnsupportedError
-    */
-    async getIssueBlockingReferences(owner, repository, number, blockingFirst = MAX_BLOCKED_BY) {
-        let outcome;
-        try {
-            const variables = { owner, repo: repository, number, blockingFirst };
-            outcome = await this.executeGraphqlTolerating(QUERY_GET_ISSUE_BLOCKING_REFERENCES, variables, path => isBlockingPath(path) || isIssueOrRepositoryPath(path));
-        }
-        catch (error) {
-            throw asDependenciesError(error);
-        }
-        const issue = issueNode(outcome.data, owner, repository, number);
-        const messages = outcome.errors.filter(error => isBlockingPath(asArray(error['path']))).map(error => stringOrEmpty(jsonField(error, 'message')));
-        return messages.length > 0 ? { kind: 'read-failed', reason: `blocking could not be read: ${messages.join('; ')}` } : readBlockedByReferences(jsonField(issue, 'blocking'), 'blocking');
-    }
-    /**
     Issue 種別を軽く取る。issueType フィールドに対応しない GHES では、subIssues だけで判定する
     */
     async getIssueKind(owner, repository, number) {
         const variables = { owner, repo: repository, number };
         let result;
         try {
-            result = await this.executeGraphql(QUERY_GET_ISSUE_KIND, variables);
+            result = await this.queryIssue(QUERY_GET_ISSUE_KIND, variables);
         }
         catch (error) {
             if (isIssueTypeSchemaError(error)) {
@@ -25978,538 +24881,6 @@ class IssuesApi extends ProjectsApi {
     async updateIssueBody(owner, repository, number, body) {
         return this.restObject('PATCH', `${repositoryPath(owner, repository)}/issues/${String(number)}`, { json: { body } });
     }
-}
-
-/**
-前提を待つ Issue を pecot が置く列
-*/
-const BLOCKED_SPEC = {
-    option: { name: 'Blocked', color: 'GRAY', description: 'Tasks waiting for prerequisite Issues. pecot moves them to Ready once they can start.' },
-    isOptional: true,
-    placement: [{ after: 'Backlog' }, { before: 'Ready' }],
-};
-/**
-人の判断を待つ Issue の札。既定の Status の末尾に足す
-*/
-const NEEDS_ATTENTION_SPEC = {
-    option: { name: 'Needs Attention'},
-    isOptional: true,
-};
-/**
-既定の Status のフィールド名
-*/
-const STATUS_FIELD_NAME = 'Status';
-/**
-workflow フィールドの選択肢の定義。作る順でもある
-*/
-const WORKFLOW_FIELD_SPECS = [
-    { option: { name: 'Pending', color: 'GRAY', description: 'Items on hold (Epic or Task). Moved here from Ready or Backlog when deprioritized.' } },
-    { option: { name: 'Backlog', color: 'RED', description: 'Items waiting to be planned. Not for direct work - break down into smaller tasks first.' } },
-    BLOCKED_SPEC,
-    { option: { name: 'Ready', color: 'GREEN', description: 'Tasks ready for implementation. AI agent picks from here and moves to Active on start.' } },
-    { option: { name: 'Active', color: 'BLUE', description: 'Currently being worked on. One active task per worktree - track progress and updates here.' } },
-    { option: { name: 'In Review', color: 'YELLOW', description: 'Pull request created and waiting for review. Moves to Archived after merge is completed.' } },
-    { option: { name: 'Archived', color: 'PURPLE', description: 'Completed or cancelled items. Moved here after the issue is closed or no longer needed.' } },
-];
-
-// Issue の着手の可否の読み取り。前提を読み、判定する。board sync・session finish が使う。
-// 流れは getIssuePrerequisites → readWaitsForMerge → toIssueFacts → judgeReadiness。
-/**
-PR の base かマージ先をたどる段数の上限
-*/
-const MAX_STACK_TRACE_STEPS = 10;
-/**
-前提を読む件数の下限。一覧を読んでから足された前提も取りこぼさない
-*/
-const MIN_BLOCKED_BY_READ = 8;
-/**
-一覧の前提の件数から、個別に読む前提の件数を決める。件数が一覧に無ければ undefined（上限で読む）
-*/
-function blockedByReadCount(listed) {
-    return listed === undefined ? undefined : Math.min(Math.max(listed, MIN_BLOCKED_BY_READ), MAX_BLOCKED_BY);
-}
-function createReadinessCache() {
-    return new Map();
-}
-function unreadable(reason, snapshot) {
-    return snapshot === undefined ? { kind: 'unreadable', reason } : { kind: 'unreadable', reason, snapshot };
-}
-function titlesOf(readout) {
-    return readout.blockedBy.kind === 'ok' ? new Map(readout.blockedBy.issues.map(issue => [issueReferenceKey({ repository: issue.repository, number: issue.number }), issue.title])) : new Map();
-}
-function isApiFailure(error) {
-    return error instanceof GitHubAPIError && !(error instanceof DependenciesUnsupportedError);
-}
-/**
-対象の Issue と前提を読む。API の失敗と blockedBy の読み取りの失敗は、読めない理由で返す。
-DependenciesUnsupportedError は GitHubAPIError だが、対応しない GHES を呼ぶ側で見分けるため、そのまま投げる
-*/
-async function readIssueSnapshot(client, config, reference, blockedByFirst) {
-    const read = await readIssueSnapshotWithReadout(client, config, reference, blockedByFirst);
-    return read.kind === 'unreadable' ? read : read.snapshot;
-}
-/**
-readIssueSnapshot と同じ読み取りで、対象の Issue の読み取り結果も返す
-*/
-async function readIssueSnapshotWithReadout(client, config, reference, blockedByFirst) {
-    const { owner, repository } = reference.repository;
-    let readout;
-    try {
-        readout = await client.getIssuePrerequisites(owner, repository, reference.number, config.project.id, {
-            columnFieldId: workflowFieldId(config),
-            labelFieldName: STATUS_FIELD_NAME,
-        }, blockedByFirst);
-    }
-    catch (error) {
-        if (isApiFailure(error))
-            return unreadable(error.message);
-        throw error;
-    }
-    const section = readWaitsForMerge(readout.issue.body, reference.repository);
-    const result = toIssueFacts(readout, section, { columnFieldId: workflowFieldId(config), labelFieldName: STATUS_FIELD_NAME });
-    if (result.prerequisites === 'read-failed') {
-        return unreadable(readout.blockedBy.kind === 'read-failed' ? readout.blockedBy.reason : 'could not read blocked-by');
-    }
-    const { parent } = readout.issue;
-    const snapshot = {
-        kind: 'snapshot',
-        ref: reference,
-        title: readout.issue.title,
-        target: result.target,
-        prerequisites: result.prerequisites,
-        titles: titlesOf(readout),
-        mismatches: result.mismatches,
-        malformedReason: section.kind === 'malformed' ? section.reason : undefined,
-        parent: parent === null ? undefined : { repository: parent.repository, number: parent.number },
-        developmentBranch: findRepository(config, owner, repository)?.develop_branch,
-    };
-    return { kind: 'read', snapshot, issue: readout.issue };
-}
-/**
-Issue の前提の辺（対象のキー → 前提のキー）。輪の検出に使う
-*/
-function prerequisiteKeys(snapshot) {
-    return snapshot.prerequisites.map(({ issue }) => issueReferenceKey(issue.ref));
-}
-function cachedPullRequests(client, cache, repository, head) {
-    const key = `${repositoryFullName(repository)}:${head}`.toLowerCase();
-    const cached = cache.get(key);
-    if (cached !== undefined)
-        return cached;
-    const pending = client.listPullRequestsByHead(repository.owner, repository.repository, head);
-    cache.set(key, pending);
-    return pending;
-}
-// head のブランチを持つ PR が、open で fork からでないものちょうど 1 本なら返す。2 本以上か続きがあれば足さない
-async function lookUpByHead(client, cache, repository, head) {
-    const found = await cachedPullRequests(client, cache, repository, head);
-    if (found.hasNextPage)
-        return undefined;
-    const candidates = found.pullRequests.map(pullRequest => toIssuePullRequest(pullRequest)).filter(pullRequest => pullRequest.state === 'open' && !pullRequest.isCrossRepository);
-    return candidates.length === 1 ? candidates[0] : undefined;
-}
-// マージ済みの PR のマージ先が開発ブランチに届くか途切れるまで、ブランチの PR の一覧を引き足す
-async function traceMergedBranches(client, repository, cache, mergedByHead, judge) {
-    let readiness = judge();
-    for (let step = 0; step < MAX_STACK_TRACE_STEPS; step += 1) {
-        const missing = new Set((readiness?.unreadMerges ?? []).flatMap(({ branches }) => branches).filter(({ isPartial }) => !isPartial).map(({ branch }) => branch));
-        if (missing.size === 0)
-            break;
-        for (const branch of missing) {
-            const found = await cachedPullRequests(client, cache, repository, branch);
-            mergedByHead.set(branch, { pullRequests: found.pullRequests.map(pullRequest => toIssuePullRequest(pullRequest)), isPartial: found.hasNextPage });
-        }
-        readiness = judge();
-    }
-    return readiness;
-}
-// 前提の open で fork からでない PR
-function prerequisitePullRequests(prerequisites) {
-    return prerequisites.flatMap(({ issue }) => issue.pullRequests).filter(pullRequest => pullRequest.state === 'open' && !pullRequest.isCrossRepository);
-}
-// diverged の間、base のブランチを head に持つ PR を引き足して判定をやり直す
-async function traceStacks(client, snapshot, cache, byHead, first, judge, branch) {
-    const { prerequisites } = snapshot;
-    let readiness = first;
-    const traced = new Set();
-    for (let step = 0; step < MAX_STACK_TRACE_STEPS && readiness?.reason?.code === 'diverged'; step += 1) {
-        const known = new Set([...prerequisitePullRequests(prerequisites), ...byHead.values()].map(pullRequest => pullRequest.headRefName));
-        const missing = [...prerequisitePullRequests(prerequisites), ...byHead.values()].filter(pullRequest => pullRequest.baseRefName !== branch && !known.has(pullRequest.baseRefName) && !traced.has(`${repositoryFullName(pullRequest.repository)}:${pullRequest.baseRefName}`.toLowerCase()));
-        if (missing.length === 0)
-            break;
-        for (const pullRequest of missing) {
-            traced.add(`${repositoryFullName(pullRequest.repository)}:${pullRequest.baseRefName}`.toLowerCase());
-            const base = await lookUpByHead(client, cache, pullRequest.repository, pullRequest.baseRefName);
-            if (base !== undefined)
-                byHead.set(base.headRefName, base);
-        }
-        readiness = judge();
-    }
-    return readiness;
-}
-/**
-前提を判定する。cycle は呼ぶ側が findCycle で求めた輪。
-develop_branch が無いときと、PR の引き足しの API が失敗したときは、読み取り結果を添えた unreadable を返す。
-DependenciesUnsupportedError はそのまま投げる。
-前提の PR が開発ブランチに届かないときだけ、base かマージ先のブランチを head に持つ PR を引き足して、判定をやり直す
-*/
-async function judgeSnapshot(client, snapshot, cache, cycle) {
-    const { developmentBranch, prerequisites, target } = snapshot;
-    const hasUnfinished = prerequisites.some(({ issue }) => !isClosedByMerge(issue));
-    if (hasUnfinished && (developmentBranch === undefined || developmentBranch === '')) {
-        return unreadable(`develop_branch is not set for ${repositoryFullName(snapshot.ref.repository)}`, snapshot);
-    }
-    const branch = developmentBranch ?? '';
-    const byHead = new Map();
-    const mergedByHead = new Map();
-    const judge = () => judgeReadiness({ target, prerequisites, cycle, pullRequestsByHead: byHead, developmentBranch: branch, mergedByHead });
-    let readiness;
-    try {
-        readiness = await traceMergedBranches(client, snapshot.ref.repository, cache, mergedByHead, judge);
-        readiness = await traceStacks(client, snapshot, cache, byHead, readiness, judge, branch);
-    }
-    catch (error) {
-        if (isApiFailure(error))
-            return unreadable(error.message, snapshot);
-        throw error;
-    }
-    const [unread] = readiness === undefined || readiness.kind === 'blocked' ? [] : readiness.unreadMerges ?? [];
-    if (unread !== undefined) {
-        return unreadable(`could not trace whether the merged pull requests of ${displayReference(unread.issue, snapshot.ref.repository)} are in ${branch}: too many pull requests or branches to read`, snapshot);
-    }
-    return {
-        kind: 'judged',
-        ref: snapshot.ref,
-        title: snapshot.title,
-        target,
-        prerequisites,
-        titles: snapshot.titles,
-        mismatches: snapshot.mismatches,
-        malformedReason: snapshot.malformedReason,
-        parent: snapshot.parent,
-        readiness,
-    };
-}
-/**
-判定済みの Issue の前提を assume で置き換え、同じ judgeSnapshot で判定し直す。API は、スタックした並びを引き足すときだけ呼ぶ
-*/
-async function judgeAssuming(client, config, judged, assume, cache) {
-    const { repository } = judged.ref;
-    const snapshot = {
-        kind: 'snapshot',
-        ref: judged.ref,
-        title: judged.title,
-        target: judged.target,
-        prerequisites: assume(judged.prerequisites),
-        titles: judged.titles,
-        mismatches: judged.mismatches,
-        malformedReason: judged.malformedReason,
-        parent: judged.parent,
-        developmentBranch: findRepository(config, repository.owner, repository.repository)?.develop_branch,
-    };
-    // 輪は前提の辺だけで決まり、状態の置き換えで変わらない
-    const reason = judged.readiness?.reason;
-    return await judgeSnapshot(client, snapshot, cache, reason?.code === 'cycle' ? reason.cycle : undefined);
-}
-
-// lib と actions の処理が案内で名指しする project_check の形。cli の registry.test.ts がツールの定義と比べる。
-const PROJECT_CHECK_PATH = ['project', 'check'];
-const PROJECT_CHECK_HINT = {
-    name: 'project_check',
-    inputs: ['owner', 'project', 'changes', 'lanes', 'reads', 'repo', 'directory'],
-};
-registerHintCommands([PROJECT_CHECK_HINT]);
-
-/**
-例外が持つ子プロセスの生の出力（log）。無いか空なら undefined
-*/
-function logOf(error) {
-    if (typeof error !== 'object' || error === null || !('log' in error))
-        return undefined;
-    const { log } = error;
-    return typeof log === 'string' && log.trim() !== '' ? log : undefined;
-}
-
-// 失敗の原因の名前。MCP の結果の kind に入る。pecot-workflow と actions の定義書の exit_status[].kind の集合と一致させる（tests/failure-kinds-definition.test.ts）。
-// eslint-disable-next-line no-restricted-syntax -- 配列から型を作るための as const
-/**
-確認の中止と、MCP の取り消し（cancel）の結果だけが使う kind。取り消しの応答はクライアントに届かないので、定義書の exit_status に書かない
-*/
-const ABORTED_KIND = 'aborted';
-
-// コマンドが捕まえなかった例外を、最上位で `error: <message>` の行と終了コード 1 にする（Python の PecotError の網と同じ）。
-// 値の誤り（InvalidValueError）と OS のエラーも同じ行にする。上のどれでもない例外はプログラムの誤りなので、伝える。
-const FAILURE_EXIT_CODE = 1;
-/**
-最上位で error の行にできる例外か
-*/
-function isReportableFailure(error) {
-    return error instanceof PecotError || error instanceof InvalidValueError || error instanceof OsError;
-}
-function reportFailure(error, io, text = error.message) {
-    const out = createOutput(false, io);
-    const log = logOf(error);
-    if (log !== undefined)
-        out.log(log);
-    out.error(hintedTextOf(error) ?? text);
-}
-// 子クラスを親より先に並べる
-const KIND_BY_CLASS = [
-    [UsageError, 'invalid-input'],
-    [InvalidValueError, 'invalid-input'],
-    [AbortedError, ABORTED_KIND],
-    [GitHubAuthError, 'github-auth'],
-    [GitHubNotFoundError, 'github-not-found'],
-    [RateLimitStop, 'github-rate-limit'],
-    [GitHubAPIError, 'github-api'],
-    [ConfigError, 'config-invalid'],
-    [ProjectRootNotFoundError, 'project-root-not-found'],
-];
-/**
-例外のクラスから失敗の原因の名前を決める。表に無いものは other
-*/
-function kindOfFailure(error) {
-    return KIND_BY_CLASS.find(([type]) => error instanceof type)?.[1] ?? 'other';
-}
-
-// project の各コマンドが共有する部分。失敗の行、フィールドの検証、読んだボードからの設定ファイルの同期。
-/**
-ボードの欄を直し、設定ファイルに読み直す手順の案内。ボードが分かれば、その host・owner・number を添える
-*/
-function boardFieldsHint(board) {
-    const check = {} ;
-    const activate = {} ;
-    return hinted `${commandHint(PROJECT_CHECK_PATH, check)} and apply the changes it asks for with the project-fields operation of github-ops, then ${commandHint(PROJECT_ACTIVATE_PATH, activate)} to read the board into the project config`;
-}
-function keyEntry(name, isOptional) {
-    return { key: name.toLowerCase().replaceAll(' ', '_'), label: name.toLowerCase(), isOptional };
-}
-// 設定ファイルのキーの順（保存の JSON のキーの順になる）。isOptional は選択肢の定義の値を使う
-const WORKFLOW_KEY_ORDER = ['Backlog', 'Pending', 'Blocked', 'Ready', 'Active', 'In Review', 'Archived'];
-WORKFLOW_KEY_ORDER.map(name => keyEntry(name, WORKFLOW_FIELD_SPECS.some(spec => spec.option.name === name && spec.isOptional === true)));
-[keyEntry('Todo', true), keyEntry(NEEDS_ATTENTION_SPEC.option.name, NEEDS_ATTENTION_SPEC.isOptional === true)];
-
-// 書いた設定のファイルの名前で案内する。.active は、書いた設定と違うことがある
-function rereadOptionsHint(config) {
-    const configPath = configSourcePath(config);
-    const project = configPath === undefined ? placeholder('PROJECT') : projectNameOf(configPath);
-    return hinted `hint: if the board options were recreated, ${RUN} ${commandHint(PROJECT_ACTIVATE_PATH, { project })} to read their IDs again`;
-}
-/**
-選択肢の書き込みの失敗の文。古い ID で落ちたとき（VALIDATION）だけ、ID を読み直す案内を添える。
-hintState を渡すと案内は 1 回だけ、省くと毎回添える
-*/
-// eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- 出したことを hintState に書く
-function fieldWriteFailure(message, error, config, hintState) {
-    if (error.errorType !== 'VALIDATION' || hintState?.hasHinted === true)
-        return message;
-    if (hintState !== undefined)
-        hintState.hasHinted = true;
-    return joinHinted([message, rereadOptionsHint(config)]);
-}
-
-/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 引数の型は readonly にできない */
-// Issue の作成・ボードへの追加・フィールドの設定と、判定に応じた列と札の書き込み（applyBoardMove）。cli/core/issue_board.py の移植に applyBoardMove を足した。
-// 失敗は GitHubAPIError で呼び出し側に返す。表示と終了コードは呼び出し側が決める。
-/**
-カスタムフィールドを 1 つ設定する。設定したら true。
-設定に無いフィールド・オプションは何もせず false。更新に失敗したら GitHubAPIError
-*/
-// eslint-disable-next-line unicorn/consistent-boolean-name -- Python の set_issue_field と名前をそろえる
-async function setIssueField(client, config, itemId, fieldName, optionName) {
-    const fieldId = getFieldId(config, fieldName);
-    const optionId = getOptionId(config, fieldName, optionName);
-    if (fieldId === undefined || fieldId === '' || optionId === undefined || optionId === '')
-        return false;
-    await client.updateProjectItemField(config.project.id, itemId, fieldId, optionId);
-    return true;
-}
-function moveOperation(name, column, text) {
-    return { verb: 'move', target: `${name} ${column.from} -> ${column.to} (${text})` };
-}
-function labelOperation(name, label) {
-    return { verb: 'set', target: `Status of ${name} to ${label}` };
-}
-function warnConflict(out, name, target, conflict) {
-    const blockers = conflict.issues.map(issue => displayReference(issue, target.home));
-    out.warning(`${name} is in ${conflict.column} but blocked${blockers.length > 0 ? ` by ${blockers.join(', ')}` : ''}`);
-}
-/**
-decideBoardMove の結果をボードに書く。書き込みの失敗は warning にして続ける（元の列のまま）。
-text は列を動かす理由の判定の文。board sync と issue block / unblock が使う。
-hintState は、選択肢の ID を読み直す案内を 1 回の実行で 1 回だけ出すための印（省くと毎回出す）
-*/
-async function applyBoardMove(out, client, config, itemId, target, move, text, hintState) {
-    const name = displayReference(target.ref, target.home);
-    if (move.conflict !== undefined)
-        warnConflict(out, name, target, move.conflict);
-    let column;
-    let label;
-    let hasFailed = false;
-    try {
-        if (move.column !== undefined && await setIssueField(client, config, itemId, 'workflow', COLUMN_CONFIG_KEYS[move.column.to])) {
-            column = { from: move.column.from, to: move.column.to };
-            out.done(moveOperation(name, move.column, text));
-        }
-        if (move.label !== undefined && await setIssueField(client, config, itemId, 'status', LABEL_CONFIG_KEYS[move.label])) {
-            label = move.label;
-            out.done(labelOperation(name, move.label));
-        }
-    }
-    catch (error) {
-        if (!(error instanceof GitHubAPIError))
-            throw error;
-        out.warning(fieldWriteFailure(`could not move ${name}: ${error.message}`, error, config, hintState));
-        hasFailed = true;
-    }
-    const written = column === undefined && label === undefined ? undefined : { issue: name, column, label, reason: text };
-    return { column: column?.to, missing: move.missing, hasFailed, written };
-}
-/**
-applyBoardMove と同じ文を、書かずに予定の行として出す。予定の列と札を返し、どちらも無ければ undefined
-*/
-function planBoardMove(out, target, move, text) {
-    const name = displayReference(target.ref, target.home);
-    if (move.conflict !== undefined)
-        warnConflict(out, name, target, move.conflict);
-    if (move.column !== undefined)
-        out.planned(moveOperation(name, move.column, text));
-    if (move.label !== undefined)
-        out.planned(labelOperation(name, move.label));
-    const column = move.column === undefined ? undefined : { from: move.column.from, to: move.column.to };
-    return column === undefined && move.label === undefined ? undefined : { issue: name, column, label: move.label, reason: text };
-}
-
-/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 引数の型は readonly にできない */
-// ボードの Issue の読み取り・判定と、列と札の動かし方。board sync と session finish が共有する。
-/**
-board sync と pr create が判定し直す列
-*/
-const SYNCED_COLUMNS = new Set(['Ready', 'Blocked', 'Active', 'In Review']);
-/**
-列と札を後から直す手段。board sync は pecot-actions の board-sync に移ったので、それを呼ぶワークフローを手で起動する
-*/
-const BOARD_SYNC_WORKFLOW = 'the pecot-board-sync workflow (Run workflow on its page in the Actions tab)';
-/**
-動かす先の値がボードに無いときの warning の文
-*/
-function missingWarning(missing) {
-    const names = [...missing].toSorted(compareStrings);
-    return hinted `the board has no option ${names.join(', ')}; add ${names.length === 1 ? 'it' : 'them'} with ${boardFieldsHint()}`;
-}
-// 対象の列の Issue か。PR と Tracker は対象にしない
-function toTarget(item, columns) {
-    const key = boardItemKey(item);
-    const split = splitOwnerRepository(item.content.repository ?? '');
-    const { number } = item.content;
-    const url = typeof item.content.url === 'string' ? item.content.url : '';
-    const title = typeof item.title === 'string' ? item.title : '';
-    const isExcluded = url.includes('/pull/') || title.startsWith(TRACKER_TITLE_PREFIX);
-    const isTarget = !isExcluded && typeof item.workflow === 'string' && columns.has(item.workflow) && key !== undefined && split !== undefined && typeof number === 'number';
-    return isTarget ? { item, key, ref: createIssueReference(createRepositoryReference(split.owner, split.repository), number) } : undefined;
-}
-/**
-対象の列の Issue の前提と着手の跡を読み、輪も含めて判定する。
-Issue の依存関係に対応しない GHES では undefined を返す。warning は呼ぶ側が出す
-*/
-async function judgeBoard(client, config, items, progress, options) {
-    const targets = items.flatMap(item => toTarget(item, options.columns) ?? []);
-    const pairs = [];
-    for (const target of targets) {
-        const known = progress.get(target.key);
-        if (options.withoutRead(target, known) === 'skip')
-            continue;
-        try {
-            pairs.push({ target, snapshot: await readIssueSnapshot(client, config, target.ref, blockedByReadCount(known?.blockedBy)) });
-        }
-        catch (error) {
-            if (error instanceof DependenciesUnsupportedError)
-                return undefined;
-            throw error;
-        }
-    }
-    const edges = new Map();
-    for (const { target, snapshot } of pairs) {
-        if (snapshot.kind === 'snapshot')
-            edges.set(issueReferenceKey(target.ref), prerequisiteKeys(snapshot));
-    }
-    const cache = options.cache ?? createReadinessCache();
-    const judged = [];
-    for (const { target, snapshot } of pairs) {
-        if (snapshot.kind === 'unreadable') {
-            judged.push({ target, result: snapshot });
-            continue;
-        }
-        try {
-            const cycle = cycleThrough(issueReferenceKey(target.ref), edges);
-            judged.push({ target, result: await judgeSnapshot(client, snapshot, cache, cycle) });
-        }
-        catch (error) {
-            if (!(error instanceof GitHubAPIError))
-                throw error;
-            judged.push({ target, result: { kind: 'unreadable', reason: error.message } });
-        }
-    }
-    return judged;
-}
-/**
-判定の結果に合わせて、列と札を動かす。読めない Issue は warning にし、ボードに無い値は最後に 1 行の warning にまとめる。
-isDryRun は同じ文を予定の行で出し、書かない。書き込みに失敗した Issue の数と、行に出した列と札（dry-run では予定）を返す。
-moves を渡すと、行に出した列と札をそこへ足していくので、途中で例外が出ても書けた分が残る。
-hintState は、選択肢の ID を読み直す案内を 1 回だけ出すための印。省くと呼び出しごとに 1 つ作る
-*/
-async function applyJudgedMoves(context, judged, isDryRun = false, moves = [], hintState) {
-    const { out, client, config, home } = context;
-    const fieldHint = hintState ?? { hasHinted: false };
-    const missing = new Set();
-    let failures = 0;
-    for (const { target, result } of judged) {
-        if (result.kind === 'unreadable') {
-            out.warning(`could not judge ${displayReference(target.ref, home)}: ${result.reason.replaceAll(/\s+/gu, ' ')}`);
-            continue;
-        }
-        const { readiness } = result;
-        const move = boardMoveOf(config, target, result);
-        if (readiness === undefined || move === undefined)
-            continue;
-        for (const value of move.missing)
-            missing.add(value);
-        const text = describeReadiness(readiness, result.prerequisites, target.ref.repository);
-        const destination = { ref: target.ref, home };
-        const itemId = target.item.id;
-        if (isDryRun) {
-            const planned = planBoardMove(out, destination, move, text);
-            if (planned !== undefined)
-                moves.push(planned);
-        }
-        else if (typeof itemId === 'string') {
-            const applied = await applyBoardMove(out, client, config, itemId, destination, move, text, fieldHint);
-            if (applied.hasFailed)
-                failures += 1;
-            if (applied.written !== undefined)
-                moves.push(applied.written);
-        }
-    }
-    if (missing.size > 0)
-        out.warning(missingWarning(missing));
-    return { failures, moves };
-}
-/**
-判定から、列と札の動かし方を決める。info の数え方と board sync の書き込みが同じ規則を使う（FR-083）
-*/
-function boardMoveOf(config, target, result) {
-    return decideBoardMove({
-        column: target.item.workflow ?? undefined,
-        label: result.target.label,
-        hasStarted: hasStarted(result.target),
-        hasPrerequisites: result.prerequisites.length > 0,
-        readiness: result.readiness,
-        available: {
-            blocked: getOptionId(config, 'workflow', 'blocked') !== undefined,
-            needsAttention: getOptionId(config, 'status', 'needs_attention') !== undefined,
-            todo: getOptionId(config, 'status', 'todo') !== undefined,
-        },
-    });
 }
 
 // Pull Request 操作の API。cli/core/github/pulls.py の移植。
@@ -26585,7 +24956,6 @@ class PullsApi extends IssuesApi {
     */
     async getPullRequestForFinish(owner, repository, number) {
         const pullRequest = await this.fetchPullRequest(QUERY_GET_PULL_REQUEST_FOR_FINISH, owner, repository, number);
-        const mergedAt = jsonField(pullRequest, 'mergedAt');
         const defaultBranch = jsonField(jsonField(jsonField(pullRequest, 'baseRepository'), 'defaultBranchRef'), 'name');
         return {
             state: requireString(jsonField(pullRequest, 'state'), 'pullRequest.state'),
@@ -26593,7 +24963,6 @@ class PullsApi extends IssuesApi {
             head_ref: requireString(jsonField(pullRequest, 'headRefName'), 'pullRequest.headRefName'),
             base_ref: requireString(jsonField(pullRequest, 'baseRefName'), 'pullRequest.baseRefName'),
             is_draft: requiresBoolean(jsonField(pullRequest, 'isDraft'), 'pullRequest.isDraft'),
-            ...typeof mergedAt === 'string' && { merged_at: mergedAt },
             closing_issues: truthyNodes(jsonField(pullRequest, 'closingIssuesReferences')).map((issue) => {
                 const issueRepository = jsonField(issue, 'repository');
                 return {
@@ -26723,149 +25092,17 @@ async function requireRemainingRequests(client) {
     if (reset !== undefined)
         throw new RateLimitStop(reset, true);
 }
-/**
-GitHub の失敗（GitHubAPIError と、接続の失敗の TransportFailure）なら、その文を返す。それ以外は投げ直す
-*/
-function apiFailureMessage(error) {
-    if (error instanceof GitHubAPIError || error instanceof TransportFailure)
-        return error.message;
-    throw error;
-}
-
-/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 引数の型は readonly にできない */
-// session finish の後に、head の Issue を待つ Issue（blocking）の列と札を、判定で動かす。
-// どの失敗も warning にとどめ、終了コードを変えない。
-// GitHub は書いた直後の読み取りの一致を保証しない。読み直す前に、反映を待つ時間
-const RECHECK_DELAY_MILLISECONDS = 1500;
-/**
-判定の前提のうち、issue の前提
-*/
-function prerequisiteOf(judged, issue) {
-    const key = issueReferenceKey(issue);
-    return judged.prerequisites.find(({ issue: other }) => issueReferenceKey(other.ref) === key);
-}
-function isConfirmed(judged, waiting) {
-    return judged.result.kind !== 'judged' || waiting.options.check.isReflected(judged.result);
-}
-async function judgeKeys(waiting, items, keys) {
-    const { context: { client, config }, options: { cache } } = waiting;
-    return await judgeBoard(client, config, items, new Map(), { columns: SYNCED_COLUMNS, withoutRead: target => (keys.has(target.key) ? undefined : 'skip'), cache });
-}
-// 変化が判定に出ていない分を、少し待ってから 1 回だけ読み直す
-async function judgeConfirmed(waiting, items) {
-    const first = await judgeKeys(waiting, items, new Set(items.flatMap(item => boardItemKey(item) ?? [])));
-    if (first === undefined)
-        return undefined;
-    const stale = new Set(first.filter(judged => !isConfirmed(judged, waiting)).map(judged => judged.target.key));
-    if (stale.size > 0)
-        await setTimeout$1(RECHECK_DELAY_MILLISECONDS);
-    const second = stale.size === 0 ? [] : await judgeKeys(waiting, items, stale);
-    if (second === undefined)
-        return undefined;
-    const latest = [...first.filter(judged => !stale.has(judged.target.key)), ...second];
-    return { confirmed: latest.filter(judged => isConfirmed(judged, waiting)), unconfirmed: latest.filter(judged => !isConfirmed(judged, waiting)) };
-}
-// head の Issue が PR のリポに無いとき（集約リポの運用・番号が Issue でないブランチ）と、依存関係に対応しない GHES では、何も出さない
-async function readWaitingIssues(context, head) {
-    const { out, client, home } = context;
-    const name = displayReference(head, home);
-    const failed = `could not read the Issues waiting for ${name}`;
-    let read;
-    try {
-        read = await client.getIssueBlockingReferences(head.repository.owner, head.repository.repository, head.number);
-    }
-    catch (error) {
-        if (error instanceof DependenciesUnsupportedError || error instanceof GitHubNotFoundError)
-            return undefined;
-        out.warning(`${failed}: ${apiFailureMessage(error)}`);
-        return undefined;
-    }
-    if (read.kind === 'read-failed') {
-        out.warning(`${failed}: ${read.reason}`);
-        return undefined;
-    }
-    const partial = read.total > read.issues.length ? `read ${String(read.issues.length)} of ${String(read.total)} Issues waiting for ${name}; the rest were not moved` : undefined;
-    return { issues: read.issues, partial };
-}
-// 待つ Issue のうち、開いていてボードに載っているものの項目だけを読む
-async function readBoardItems(waiting, issues) {
-    const { client, config } = waiting.context;
-    const field = workflowFieldId(config);
-    const open = issues.filter(issue => issue.state === 'OPEN');
-    const items = [];
-    for (const { repository, number } of open) {
-        const item = await client.getIssueBoardItem(config.project.id, repository.owner, repository.repository, number, field);
-        if (item !== undefined)
-            items.push(item);
-    }
-    return items;
-}
-async function moveWaiting(waiting, issues, moves) {
-    const { context, options } = waiting;
-    const items = await readBoardItems(waiting, issues);
-    if (items.length === 0)
-        return [];
-    const judged = await judgeConfirmed(waiting, items);
-    if (judged === undefined)
-        return [];
-    const { assume } = options.check;
-    const confirmed = [];
-    for (const target of judged.confirmed)
-        confirmed.push(assume === undefined ? target : await assume(target));
-    await applyJudgedMoves(context, confirmed, options.isDryRun, moves, options.fieldHint);
-    for (const { target } of judged.unconfirmed)
-        context.out.warning(options.check.unconfirmed(displayReference(target.ref, context.home)));
-    return confirmed;
-}
-function uniqueIssues(issues) {
-    const seen = new Set();
-    return issues.filter((issue) => {
-        const key = issueReferenceKey(createIssueReference(issue.repository, issue.number));
-        if (seen.has(key))
-            return false;
-        seen.add(key);
-        return true;
-    });
-}
-/**
-heads を待つ Issue を読み、判定に合わせてボードの列と札を動かす。読むのは、待つ Issue のボードの項目だけ。
-動かした列と札を moves に足していき、確かめた判定（assume の後）を返す。途中で例外が出ても、書けた分は moves に残る
-*/
-async function moveIssuesWaitingFor(context, options, moves = []) {
-    const waiting = { context, options };
-    const reads = [];
-    for (const head of options.heads) {
-        const read = await readWaitingIssues(context, head);
-        if (read !== undefined)
-            reads.push(read);
-    }
-    const issues = uniqueIssues(reads.flatMap(read => read.issues));
-    let judged = [];
-    try {
-        if (issues.length > 0)
-            judged = await moveWaiting(waiting, issues, moves);
-    }
-    catch (error) {
-        const names = options.heads.map(head => displayReference(head, context.home)).join(', ');
-        context.out.warning(`could not move the Issues waiting for ${names}: ${apiFailureMessage(error)}`);
-    }
-    for (const { partial } of reads) {
-        if (partial !== undefined)
-            context.out.warning(partial);
-    }
-    return judged;
-}
 
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
-// マージの後の GitHub 側の片付け（関連 Issue を閉じる・待っていた Issue の列と札を動かす）。cli の session finish と pecot-actions の session-finish が共有する。
+// pecot-actions の session-finish の本体。マージされた PR の Issue を閉じる。
 /**
 PR を読み、マージ済みでなければ止める
 */
-async function requireMergedPullRequest(out, config, location) {
+async function requireMergedPullRequest(out, host, location) {
     let client;
     let pr;
     try {
-        client = createGitHubClient(out, config.host);
+        client = createGitHubClient(out, host);
         await requireRemainingRequests(client);
         pr = await client.getPullRequestForFinish(location.owner, location.repository, location.number);
     }
@@ -26878,7 +25115,7 @@ async function requireMergedPullRequest(out, config, location) {
     }
     if (pr.state !== 'MERGED')
         stopWith(out, `PR #${String(location.number)} is not merged yet (state: ${pr.state}); merge it on GitHub first`, 'pr-state');
-    return { client, pr, location: { owner: location.owner, repository: location.repository }, number: location.number };
+    return { client, pr, location: { owner: location.owner, repository: location.repository } };
 }
 /**
 PR が閉じる Issue の番号。GitHub はキーワードを既定ブランチ宛ての PR でだけ解釈するので、そのときは closing issues だけを使う
@@ -26894,175 +25131,102 @@ function collectClosingIssueNumbers(pr, location, host) {
         numbers.add(branchNumber);
     return numbers;
 }
-// Epic（Issue Type が Epic か、sub-issue を持つ）と閉じた Issue を分ける。読めない Issue は、閉じた理由を上書きしないよう閉じない
-async function classifyClosingIssues(client, location, issueNumbers, out) {
-    const classified = { open: new Set(), epic: new Set(), closed: new Set(), unread: new Set() };
-    const ordered = [...issueNumbers].toSorted((a, b) => a - b);
-    for (const number of ordered) {
-        try {
-            const kind = await client.getIssueKind(location.owner, location.repository, number);
-            if (isEpicIssue(kind))
-                classified.epic.add(number);
-            else if (kind.state === 'CLOSED')
-                classified.closed.add(number);
-            else
-                classified.open.add(number);
-        }
-        catch (error) {
-            if (error instanceof GitHubNotFoundError) {
-                // 状態は確かめていないが、close の 404 で not-found として記録するため open に入れる
-                classified.open.add(number);
-                continue;
-            }
-            if (!(error instanceof GitHubAPIError))
-                throw error;
-            out.warning(`reading Issue #${String(number)} failed: ${error.message}; not closed`);
-            classified.unread.add(number);
-        }
-    }
-    return classified;
+// GitHub のエラーと接続の失敗。レート制限（RateLimitStop）は含めず、残りの要求を送信せずに終了させる
+function isRequestFailure(error) {
+    return error instanceof GitHubAPIError || error instanceof TransportFailure;
 }
-function sorted(numbers) {
-    return [...numbers].toSorted((a, b) => a - b);
-}
-async function closeRelatedIssues(context, client, location, issues) {
-    const { out, isDryRun, record } = context;
-    for (const number of sorted(issues.epic)) {
-        settle(out, { verb: 'skip', target: `closing Issue #${String(number)} (Epic)` });
-        record.skippedIssues.push({ number, reason: 'epic' });
+// Issue の種類と状態を読み取る。番号が PR の番号のときも、GitHub は Issue が無いと応答する
+async function readTarget(client, location, number, out) {
+    try {
+        const kind = await client.getIssueKind(location.owner, location.repository, number);
+        if (isEpicIssue(kind))
+            return 'epic';
+        return kind.state === 'CLOSED' ? 'closed' : 'open';
     }
-    for (const number of sorted(issues.unread))
-        record.skippedIssues.push({ number, reason: 'failed' });
-    for (const number of sorted(issues.closed)) {
+    catch (error) {
+        if (error instanceof GitHubNotFoundError)
+            return 'not-found';
+        if (!isRequestFailure(error))
+            throw error;
+        out.warning(`reading Issue #${String(number)} failed: ${describeApiError(error)}; not closed`);
+        return 'failed';
+    }
+}
+// 読み取った後の 404 は、権限の不足でも返るので、失敗にする
+async function closeIssue(client, location, number, out) {
+    try {
+        await client.closeIssue(location.owner, location.repository, number);
+        out.done({ verb: 'close', target: `Issue #${String(number)}` });
+        return 'closed';
+    }
+    catch (error) {
+        if (!isRequestFailure(error))
+            throw error;
+        if (error instanceof GitHubAPIError && isClosedByAnotherRequest(error)) {
+            out.done({ verb: 'unchanged', target: `Issue #${String(number)} (already closed)` });
+            return 'closed';
+        }
+        out.warning(`closing Issue #${String(number)} failed: ${describeApiError(error)}`);
+        return 'failed';
+    }
+}
+// 閉じる要求を送信しない Issue の行
+function reportUntouched(out, number, target) {
+    if (target === 'closed')
         settle(out, { verb: 'unchanged', target: `Issue #${String(number)} (already closed)` });
-        record.skippedIssues.push({ number, reason: 'already-closed' });
-    }
-    for (const number of sorted(issues.open)) {
-        const operation = { verb: 'close', target: `Issue #${String(number)}` };
-        out.planned(operation);
-        if (isDryRun) {
-            record.closedIssues.push(number);
-            continue;
-        }
-        try {
-            await client.closeIssue(location.owner, location.repository, number);
-            out.done(operation);
-            record.closedIssues.push(number);
-        }
-        catch (error) {
-            if (error instanceof GitHubNotFoundError) {
-                out.warning(`Issue #${String(number)} not found; skipped`);
-                record.skippedIssues.push({ number, reason: 'not-found' });
-            }
-            else if (error instanceof GitHubAPIError) {
-                const isClosed = isClosedByAnotherRequest(error);
-                if (isClosed)
-                    out.done({ verb: 'unchanged', target: `Issue #${String(number)} (already closed)` });
-                else
-                    out.warning(`closing Issue #${String(number)} failed: ${describeApiError(error)}`);
-                record.skippedIssues.push({ number, reason: isClosed ? 'already-closed' : 'failed' });
-            }
-            else {
-                throw error;
-            }
-        }
-    }
-}
-function mergedPullRequestOf(location, number, pr) {
-    return { repository: location, number, state: 'merged', headRefName: pr.head_ref, baseRefName: pr.base_ref, isDraft: pr.is_draft, isCrossRepository: false, mergedAt: pr.merged_at };
-}
-// 閉じた Issue のうち、判定に出ている前提がすべて済んでいるか
-function isClosedReflected(judged, heads) {
-    const found = heads.flatMap(head => prerequisiteOf(judged, head) ?? []);
-    return found.length > 0 && found.every(({ issue }) => isClosedByMerge(issue));
-}
-function waitingCheck(source, heads, isDryRun, cache, home) {
-    const { client, config, pullRequest } = source;
-    const names = heads.map(head => displayReference(head, home)).join(', ');
-    const unconfirmed = (name) => `could not confirm that GitHub reflects the close of ${names} in the readiness of ${name}; its column was not moved; run ${BOARD_SYNC_WORKFLOW} later to move it`;
-    if (!isDryRun)
-        return { isReflected: judged => isClosedReflected(judged, heads), unconfirmed };
-    // dry-run では Issue を閉じていないので、閉じた後を置き換えで作る
-    return {
-        isReflected: () => true,
-        unconfirmed,
-        assume: async ({ target, result }) => (result.kind === 'judged'
-            ? { target, result: await judgeAssuming(client, config, result, prerequisites => assumePullRequestState(prerequisites, heads, pullRequest, 'merged'), cache) }
-            : { target, result }),
-    };
-}
-// 閉じた Issue を待つ Issue の列と札を動かし、マージの前と比べた判定の変化と、スタックし直す子ブランチを記録する
-async function updateWaitingIssues(context, source) {
-    const { out, isDryRun, record } = context;
-    const { client, config, location, pullRequest } = source;
-    const alreadyClosed = record.skippedIssues.filter(({ reason }) => reason === 'already-closed').map(({ number }) => number);
-    const heads = [...record.closedIssues, ...alreadyClosed].toSorted((a, b) => a - b).map(number => createIssueReference(location, number));
-    if (heads.length === 0)
-        return;
-    const home = homeRepositoryOf(config);
-    const cache = createReadinessCache();
-    const board = { out, client, config, home };
-    const judged = await moveIssuesWaitingFor(board, { heads, check: waitingCheck(source, heads, isDryRun, cache, home), isDryRun, cache });
-    for (const { target, result } of judged) {
-        if (result.kind !== 'judged' || result.readiness === undefined)
-            continue;
-        const before = await judgeAssuming(client, config, result, prerequisites => assumePullRequestState(prerequisites, heads, pullRequest, 'open'), cache);
-        if (before.kind !== 'judged' || before.readiness === undefined || !hasReadinessChanged(before.readiness, result.readiness))
-            continue;
-        const { repository } = target.ref;
-        record.readinessChanges.push({ issue: displayReference(target.ref, home), from: describeReadinessChange(before.readiness, repository), to: describeReadinessChange(result.readiness, repository) });
-    }
-    if (record.readinessChanges.length > 0)
-        out.data(['Readiness changed:', ...record.readinessChanges.map(change => `- ${change.issue} ${change.from} -> ${change.to}`)].join('\n'));
-    for (const { target, result } of judged) {
-        if (result.kind !== 'judged' || !isStackedOn(result.target, result.prerequisites, heads))
-            continue;
-        const name = displayReference(target.ref, home);
-        const lower = heads.filter(head => prerequisiteOf(result, head)?.wait === 'stack').map(head => displayReference(head, home)).join(', ');
-        const [branch] = result.target.branches;
-        record.restack.push({ issue: name, ...branch !== undefined && { branch } });
-        out.warning(hinted `${name} is stacked on ${lower}; ${RUN} ${commandHint(PR_RESTACK_PATH)} in the working directory of ${branch ?? 'its branch'}`);
-    }
+    else
+        settle(out, { verb: 'skip', target: `closing Issue #${String(number)} (${target === 'epic' ? 'Epic' : 'not found'})` });
 }
 /**
-マージ済みの PR が閉じる Issue を閉じ、それを待つ Issue の列と札を動かす。閉じる対象の番号（PR が閉じる Issue の全部）を返す
+マージされた PR の Issue を閉じ、GitHub のエラーで閉じられなかった Issue の番号を返す。host は、本文の URL のキーワードを読み取る GitHub のホスト
 */
-async function finishOnGithub(context, config, merged) {
-    const { out } = context;
-    const { client, pr, location, number } = merged;
-    const closingNumbers = collectClosingIssueNumbers(pr, location, config.host);
-    const issues = await classifyClosingIssues(client, location, closingNumbers, out);
-    out.count('Issues to close', issues.open.size);
-    await closeRelatedIssues(context, client, location, issues);
-    await updateWaitingIssues(context, { client, config, location, pullRequest: mergedPullRequestOf(location, number, pr) });
-    return closingNumbers;
+async function closeIssuesOfPullRequest(out, host, merged) {
+    const { client, pr, location } = merged;
+    const numbers = [...collectClosingIssueNumbers(pr, location, host)].toSorted((a, b) => a - b);
+    const open = [];
+    const failed = [];
+    for (const number of numbers) {
+        const target = await readTarget(client, location, number, out);
+        if (target === 'open')
+            open.push(number);
+        else if (target === 'failed')
+            failed.push(number);
+        else
+            reportUntouched(out, number, target);
+    }
+    out.count('Issues to close', open.length);
+    for (const number of open) {
+        if (await closeIssue(client, location, number, out) === 'failed')
+            failed.push(number);
+    }
+    return failed.toSorted((a, b) => a - b);
 }
 
-// lib と actions の処理が案内で名指しする session_finish の形。cli の registry.test.ts がツールの定義と比べる。
-const SESSION_FINISH_PATH = ['session', 'finish'];
-const SESSION_FINISH_HINT = {
-    name: 'session_finish',
-    inputs: ['pr_ref', 'project', 'reads', 'repo', 'directory'],
-};
-registerHintCommands([SESSION_FINISH_HINT]);
+// ワークフローの動く GitHub のホスト。起動のファイル（entry.ts）と commands の両方が使うので、ここに置く。
+/**
+ワークフローの動く GitHub（GITHUB_SERVER_URL）のホスト。無いか URL でなければ github.com
+*/
+function serverHost() {
+    return URL.parse(process$1.env['GITHUB_SERVER_URL'] ?? '')?.hostname ?? 'github.com';
+}
 
-// session-finish。マージの後の GitHub 側の片付けだけを行う。ブランチは消さない（FR-018）。
+// session-finish。マージされた PR の Issue を閉じる。
 const SESSION_FINISH_INPUT = strictObject({
     pr_ref: string$2(),
-    project: string$2().optional(),
-    dry_run: boolean().default(false),
 });
 /**
-マージ済みの PR が閉じる Issue を閉じ、それを待つ Issue の列と札を動かす。個々の失敗は warning にとどめ、0 を返す
+マージされた PR の Issue を閉じる。GitHub のエラーで閉じられない Issue があれば、残りの Issue を処理した後に、失敗の終了コードで終了する
 */
 async function runSessionFinish(input, io) {
-    const out = createOutput(input.dry_run, io);
-    const reference = parseReference$1(input.pr_ref, undefined, out);
-    const location = { owner: reference.owner, repository: reference.repository };
-    const { config } = requireConfigFor(out, location, input.project, SESSION_FINISH_PATH);
-    const merged = await requireMergedPullRequest(out, config, reference);
-    await finishOnGithub({ out, isDryRun: input.dry_run, record: { closedIssues: [], skippedIssues: [], readinessChanges: [], restack: [] } }, config, merged);
-    return 0;
+    const out = createOutput(false, io);
+    const host = serverHost();
+    const reference = parseReference(input.pr_ref, undefined, out);
+    const merged = await requireMergedPullRequest(out, host, reference);
+    const failed = await closeIssuesOfPullRequest(out, host, merged);
+    if (failed.length === 0)
+        return 0;
+    out.error(`could not close ${failed.map(number => `#${String(number)}`).join(', ')}; see the warnings above, then close the Issues or re-run this job`);
+    throw new CommandExit(FAILURE_EXIT_CODE, 'partial-failure');
 }
 
 // We use any as a valid input type
@@ -55871,14 +54035,6 @@ function exportRateLimited() {
         exportVariable('PECOT_RATE_LIMITED', 'true');
 }
 
-// ワークフローの動く GitHub のホスト。起動のファイル（entry.ts）と commands の両方が使うので、ここに置く。
-/**
-ワークフローの動く GitHub（GITHUB_SERVER_URL）のホスト。無いか URL でなければ github.com
-*/
-function serverHost() {
-    return URL.parse(process$1.env['GITHUB_SERVER_URL'] ?? '')?.hostname ?? 'github.com';
-}
-
 // action の起動の共通部分。案内の形を登録し、inputs を読み、token を渡し、終了コードを step の成否にする。
 const USAGE_EXIT_CODE = 2;
 /**
@@ -55902,19 +54058,6 @@ function actionIo() {
 function optionalInput(name) {
     const value = getInput(name);
     return value === '' ? undefined : value;
-}
-/**
-true・false の input。空は undefined（処理の既定値になる）。それ以外の文字は処理の schema が断る
-*/
-function booleanInput(name) {
-    const value = optionalInput(name);
-    if (value === undefined)
-        return undefined;
-    if (value === 'true')
-        return true;
-    if (value === 'false')
-        return false;
-    return value;
 }
 /**
 Issue・PR の参照の input。番号だけなら、ワークフローが動くリポの owner/repo/N にする
@@ -55981,8 +54124,6 @@ function fail(code) {
 async function main(io) {
     return await runAction({ input: SESSION_FINISH_INPUT, run: runSessionFinish }, {
         pr_ref: referenceInput('pr'),
-        project: optionalInput('project'),
-        dry_run: booleanInput('dry-run'),
     }, io);
 }
 

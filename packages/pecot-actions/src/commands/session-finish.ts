@@ -1,29 +1,29 @@
-// session-finish。マージの後の GitHub 側の片付けだけを行う。ブランチは消さない（FR-018）。
+// session-finish。マージされた PR の Issue を閉じる。
 import { z } from 'zod'
 
-import type { RepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
+import { CommandExit } from '@pecot/workflow-core/commands-shared/command-definition.js'
 import type { CommandIo } from '@pecot/workflow-core/commands-shared/command-definition.js'
-import { requireConfigFor } from '@pecot/workflow-core/commands-shared/command-stop.js'
+import { FAILURE_EXIT_CODE } from '@pecot/workflow-core/commands-shared/failure.js'
 import { createOutput } from '@pecot/workflow-core/commands-shared/output.js'
 import { parseReference } from '@pecot/workflow-core/commands-shared/pr-reference.js'
-import { finishOnGithub, requireMergedPullRequest } from '@pecot/workflow-core/commands-shared/session-finish-remote.js'
-import { SESSION_FINISH_PATH } from '@pecot/workflow-core/domain/tool-hints/session-finish.js'
+import { closeIssuesOfPullRequest, requireMergedPullRequest } from '@pecot/workflow-core/commands-shared/session-finish-remote.js'
+
+import { serverHost } from '../infra/server-host.js'
 
 export const SESSION_FINISH_INPUT = z.strictObject({
   pr_ref: z.string(),
-  project: z.string().optional(),
-  dry_run: z.boolean().default(false),
 })
 
 /**
-マージ済みの PR が閉じる Issue を閉じ、それを待つ Issue の列と札を動かす。個々の失敗は warning にとどめ、0 を返す
+マージされた PR の Issue を閉じる。GitHub のエラーで閉じられない Issue があれば、残りの Issue を処理した後に、失敗の終了コードで終了する
 */
 export async function runSessionFinish(input: Readonly<z.output<typeof SESSION_FINISH_INPUT>>, io: CommandIo): Promise<number> {
-  const out = createOutput(input.dry_run, io)
+  const out = createOutput(false, io)
+  const host = serverHost()
   const reference = parseReference(input.pr_ref, undefined, out)
-  const location: RepositoryReference = { owner: reference.owner, repository: reference.repository }
-  const { config } = requireConfigFor(out, location, input.project, SESSION_FINISH_PATH)
-  const merged = await requireMergedPullRequest(out, config, reference)
-  await finishOnGithub({ out, isDryRun: input.dry_run, record: { closedIssues: [], skippedIssues: [], readinessChanges: [], restack: [] } }, config, merged)
-  return 0
+  const merged = await requireMergedPullRequest(out, host, reference)
+  const failed = await closeIssuesOfPullRequest(out, host, merged)
+  if (failed.length === 0) return 0
+  out.error(`could not close ${failed.map(number => `#${String(number)}`).join(', ')}; see the warnings above, then close the Issues or re-run this job`)
+  throw new CommandExit(FAILURE_EXIT_CODE, 'partial-failure')
 }

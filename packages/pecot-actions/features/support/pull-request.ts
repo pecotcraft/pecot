@@ -1,76 +1,111 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- Scenario の PR の状態を書き換える */
-// Scenario でマージする PR の状態。session-finish の action への応答にする。
+// Scenario で session-finish の action が読み取る PR の状態。action への応答にする。
 import type { World } from '@cucumber/cucumber'
 
+import { timesOf } from '../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import type { ResponseRule } from '../../../../libs/workflow-core/tests/_helpers/fake-github/server.js'
 import { graphqlRule } from '../../tests/_helpers/github-rules.js'
-import { factsOf } from './board.js'
-import type { BoardScenario, Card } from './board.js'
+import { pullRequestFactsOf } from './events.js'
+import { hasErrorReply, respondWithError } from './github-errors.js'
 import type { ErrorReply } from './github-errors.js'
-import { FIELDS, mergedPullRequestRead, openIssueRead, openIssueToClose, rejectedClose, REPOSITORY } from './repository-responses.js'
+import { issueRules } from './issues.js'
+import { PULL_REQUEST, REPOSITORY_SETTINGS } from './repository-responses.js'
+
+const DESCRIPTION = '変更の説明です。\n'
+const OWNER = 'acme'
+const REPOSITORY_NAME = 'demo'
+
+interface LinkedIssue {
+  readonly repository: string
+  readonly number: number
+}
 
 export interface PullRequestScenario {
   readonly number: number
   readonly head: string
   readonly base: string
   body: string
+  state: 'MERGED' | 'OPEN'
   /**
-  GitHub が、閉じる要求にエラーを返す Issue
+  Development の欄で紐づけた Issue
   */
-  rejectedClose?: { readonly number: number, readonly reply: ErrorReply }
+  linked: readonly LinkedIssue[]
+  /**
+  PR の読み取りの要求に GitHub が返すエラー
+  */
+  readError?: ErrorReply
 }
 
 const SCENARIOS = new WeakMap<World, PullRequestScenario>()
-const OPEN_ISSUES = new WeakMap<World, readonly number[]>()
 
-export function setPullRequest(world: World, pull: PullRequestScenario): void {
-  SCENARIOS.set(world, pull)
+/**
+ブランチ head から base への、開いている PR を用意する
+*/
+export function addPullRequest(world: World, head: string, base: string): PullRequestScenario {
+  const created: PullRequestScenario = { number: PULL_REQUEST, head, base, body: DESCRIPTION, state: 'OPEN', linked: [] }
+  SCENARIOS.set(world, created)
+  Object.assign(pullRequestFactsOf(world), { branch: head, base })
+  return created
 }
 
-export function findMergingPullRequest(world: World): PullRequestScenario | undefined {
+export function findPullRequest(world: World): PullRequestScenario | undefined {
   return SCENARIOS.get(world)
 }
 
-export function mergingPullRequest(world: World): PullRequestScenario {
+export function pullRequestOf(world: World): PullRequestScenario {
   const found = SCENARIOS.get(world)
-  if (found === undefined) throw new Error('マージする PR を用意していません')
+  if (found === undefined) throw new Error('PR を用意していません')
   return found
 }
 
-export function setOpenIssues(world: World, numbers: readonly number[]): void {
-  OPEN_ISSUES.set(world, numbers)
-}
-
-// session-finish の action が閉じる Issue。ブランチの名前の末尾の番号と、本文の `Closes #N`
-function closedIssues(pull: PullRequestScenario): readonly number[] {
-  const keywords = Array.from(pull.body.matchAll(/^Closes #(\d+)$/gmu), ([, number]) => Number(number))
-  return [...new Set([Number(pull.head.split('/').at(-1)), ...keywords])]
-}
-
-function boardItemRead(card: Card): ResponseRule {
-  const projectItems = { nodes: [{ id: card.id, project: { id: 'PVT_1' }, fieldValues: { nodes: [{ field: { id: FIELDS.workflow.id, name: 'pecot-status' }, name: card.column }] } }] }
-  const issue = { number: card.number, title: card.title, state: 'OPEN', url: `https://github.com/${REPOSITORY}/issues/${String(card.number)}`, repository: { owner: { login: 'acme' }, name: card.repository }, projectItems }
-  return graphqlRule('GetIssueBoardItem', { repository: { issue } }, { number: card.number })
+/**
+本文に issues を閉じるキーワードを記載する
+*/
+export function writeClosingKeywords(pull: PullRequestScenario, issues: readonly number[]): void {
+  pull.body = issues.map(issue => `Closes #${String(issue)}\n`).join('')
 }
 
 /**
-PR をマージし、PR が閉じる Issue の状態をボードに反映して、session-finish の action への応答を返す
+本文のキーワードの Issue の番号
 */
-export function mergePullRequest(world: World, pull: PullRequestScenario, board: BoardScenario | undefined): readonly ResponseRule[] {
-  const { number } = pull
-  const issues = closedIssues(pull)
-  const open = OPEN_ISSUES.get(world) ?? []
-  const missing = issues.filter(issue => !open.includes(issue))
-  if (missing.length > 0) throw new Error(`状態を用意していない Issue を、PR が閉じます: ${missing.map(issue => `#${String(issue)}`).join('・')}`)
-  const { rejectedClose: rejected } = pull
-  // action は、エラーを受信した後に要求を送信しない。送信すると、想定に無い要求として失敗する
-  if (rejected !== undefined) return [mergedPullRequestRead(pull), ...issues.map(issue => openIssueRead(issue)), rejectedClose(rejected.number, rejected.reply)]
-  const cards = board?.boards.flatMap(each => each.cards) ?? []
-  const closing = issues.flatMap((issue) => {
-    const waiting = cards.filter(card => card.blockedBy.includes(issue))
-    // 待つ Issue の前提は、action が Issue を閉じた後に読む
-    if (board !== undefined) Object.assign(factsOf(board, issue), { state: 'CLOSED', branch: pull.head, pullRequests: [{ number, state: 'MERGED', head: pull.head, base: pull.base }] })
-    return [...openIssueToClose(issue, waiting.map(card => card.number)), ...waiting.map(card => boardItemRead(card))]
-  })
-  return [mergedPullRequestRead(pull), ...closing]
+export function closingKeywordsOf(pull: Readonly<PullRequestScenario>): readonly number[] {
+  return Array.from(pull.body.matchAll(/^Closes #(\d+)$/gmu), ([, number]) => Number(number))
+}
+
+// GitHub は、既定のブランチへの PR でだけ、本文のキーワードの Issue を PR に紐づける
+function linkedIssues(pull: Readonly<PullRequestScenario>): readonly LinkedIssue[] {
+  const keywords = pull.base === REPOSITORY_SETTINGS.default_branch ? closingKeywordsOf(pull) : []
+  return [...pull.linked, ...keywords.map(number => ({ repository: REPOSITORY_NAME, number }))]
+}
+
+// session-finish が状態を読み取る Issue。同じリポジトリの Issue だけを、番号の重複を除いて返す
+function targetsOf(pull: Readonly<PullRequestScenario>): readonly number[] {
+  const branch = /\/(\d+)$/u.exec(pull.head)?.[1]
+  const linked = linkedIssues(pull).filter(({ repository }) => repository === REPOSITORY_NAME).map(({ number }) => number)
+  return [...new Set([...branch === undefined ? [] : [Number(branch)], ...linked, ...closingKeywordsOf(pull)])]
+}
+
+function pullRequestRule(pull: Readonly<PullRequestScenario>): ResponseRule {
+  const variables = { number: pull.number }
+  if (pull.readError !== undefined) return { match: { operation: 'GetPullRequestForFinish', variables }, respond: respondWithError(pull.readError), times: timesOf({ status: 502 }) }
+  const nodes = linkedIssues(pull).map(({ repository, number }) => ({ number, repository: { name: repository, owner: { login: OWNER } } }))
+  return graphqlRule('GetPullRequestForFinish', { repository: { pullRequest: {
+    number: pull.number,
+    state: pull.state,
+    body: pull.body,
+    headRefName: pull.head,
+    baseRefName: pull.base,
+    isDraft: false,
+    closingIssuesReferences: { nodes },
+    baseRepository: { defaultBranchRef: { name: REPOSITORY_SETTINGS.default_branch } },
+  } } }, variables)
+}
+
+/**
+session-finish の action への応答。PR がマージされていないときと、GitHub がエラーを返すときは、途中までの要求だけを受信する
+*/
+export function pullRequestRules(world: World, pull: Readonly<PullRequestScenario>): readonly ResponseRule[] {
+  const isPartial = pull.state === 'OPEN' || hasErrorReply(world)
+  const issues = issueRules(world, targetsOf(pull))
+  return [pullRequestRule(pull), ...isPartial ? issues.map(rule => ({ ...rule, isOptional: true })) : issues]
 }

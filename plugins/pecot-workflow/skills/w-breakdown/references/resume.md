@@ -2,7 +2,7 @@
 
 Step 5 で、Step 4 で既存の分解のタスクを使ったときに読む。次の順に行い、済んだ工程の次から再開する。
 
-1. 対象の spec のディレクトリを、次のコマンドで求める。`<開発ブランチ>` は Step 1 で確かめた `develop_branch` を指す。`develop_branch` が null なら、先に「設定ファイルへの設定の追加」のページに従って開発ブランチを設定する
+1. 対象の spec のディレクトリを、次のコマンドで求める。`<開発ブランチ>` は Step 2 で確かめた `develop_branch` を指す
 
    ```bash
    git diff --name-only origin/<開発ブランチ>...HEAD -- specs/
@@ -24,5 +24,4 @@ Step 5 で、Step 4 で既存の分解のタスクを使ったときに読む。
    | tasks | Step 10 |
    | plan | Step 8 |
    | clarify | Step 7 の `/speckit.plan` |
-   | specify | Step 7 の `/speckit.clarify` |
-   | 無い | Step 6 の承認（spec.md が無ければ `/speckit.specify` から） |
+   | 無い | Step 6 |

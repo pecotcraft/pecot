@@ -15,7 +15,7 @@ Feature: 信頼性
         | 処理                       | git のコマンド |
         | スタックしたブランチの更新 | git fetch      |
         | PR を作成する前の確認      | git ls-remote  |
-        | マージの後の片付け         | git pull       |
+        | マージの後の片付け         | git fetch      |
 
     @system-integration @PW-ALL-RELIABILITY-002-002
     Scenario: スタックしたブランチの更新が `git fetch` の終了を待つ間も、ツールの一覧の要求に応答する

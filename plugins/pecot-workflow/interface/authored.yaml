@@ -769,7 +769,7 @@ entries:
     arguments:
       pr_ref: 'PR の参照です。`owner/repo/N` か、番号だけの短い形 `N` で渡します。'
       project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、対象のリポを含む設定を使います。'
-      reads: '公式の MCP の読み取りの結果です。PR（`pull_request_read` の `get`）は必ず渡します。閉じる Issue の `get_blocking` と、子 PR の `list_pull_requests` も渡します。待っている Issue の判定に要る Issue・blocked-by・PR・ボードは、結果のまま渡します。マージ済みの PR の base が開発ブランチでないときは、base のブランチの `list_pull_requests` の結果を `branch_pull_requests` に渡します。'
+      reads: '公式の MCP の読み取りの結果です。`pull_request` には、PR の `pull_request_read`（`get`）の結果を必ず渡します。`open_pull_requests` には、開いている PR の `list_pull_requests`（`state: open`・`perPage: 100`）の結果を、ページごとの配列で渡します。省くと、スタックした PR を確認せずに `warnings` で知らせます。'
     constraints: []
     stdin: none
     output:
@@ -777,9 +777,8 @@ entries:
     mcp_output:
       fields:
         deletedBranches: '削除したローカルのブランチの配列です。要素は `branch` と `location`（常に `local`）を持ちます。'
-        readinessChanges: '判定が変わった Issue の配列です。要素は `issue`（`#N` か `owner/repo#N`）・`from`・`to` を持ちます。`from` と `to` は `blocked`・`startable`・`stackable on #N` のどれかです。無ければ空の配列です。'
-        restack: 'マージしたブランチの上にスタックした Issue の配列です。要素は `issue` と、分かれば `branch` を持ちます。その作業ディレクトリでスタックし直しが要ります。無ければ空の配列です。'
-        currentBranch: 'ローカルの後片付けのあとのブランチです。後片付けを飛ばしたときは入りません。作業ディレクトリのリポが PR のリポと違うときなどに飛ばし、理由を `warnings` に入れます。'
+        restack: 'マージした PR の上にスタックした、開いている PR の配列です。要素は `branch` と、ブランチの名前から分かれば `issue`（`#N` か `owner/repo#N`）を持ちます。ブランチの作業ディレクトリでスタックし直しが要ります。無ければ空の配列です。'
+        currentBranch: '手元の片付けの後のブランチです。片付けを飛ばしたときと、ブランチをチェックアウトしていないときは入りません。'
     diagnostics: default
     environment: []
     exit_status:
@@ -794,7 +793,7 @@ entries:
       - kind: github-mcp-shape
         when: '`reads` に渡した値が、公式の GitHub MCP のツールの結果の形と違います。'
       - kind: invalid-input
-        when: '`pr_ref` の形が誤っているか、`reads.pull_request` が `pr_ref` の PR でないか、ほかの引数の誤りがあります。'
+        when: '引数の誤りがあります。`reads.pull_request` が `pr_ref` の PR でないときと、`directory` が PR のリポジトリの clone でないときも含みます。'
       - kind: config-invalid
         when: '読み取れない設定ファイルがあります。'
       - kind: project-root-not-found
@@ -805,14 +804,14 @@ entries:
         when: 'ほかの名前に当たらない失敗です。ツールの想定外の例外も含みます。'
       - kind: session-directory-unresolved
         when: '`directory` を省き、セッションのディレクトリが Git リポジトリの外です。ツールを動かしません。サーバが起動時にセッションのディレクトリを決められず、`directory` に絶対パスを渡さないときも含みます。`directory` の Git リポジトリのルートへ移れないときも同じです。'
-    on_error: 'マージされていない PR では、何も変えません。checkout に失敗したときは、pull とブランチの削除を飛ばし、フラグは消します。`warnings` に入れて飛ばした手順があっても、成功を返します。'
+    on_error: 'マージされていない PR と、別のリポジトリの clone では、何も変えません。片付けを完了できない理由は `warnings` に入れ、成功を返します。PR のブランチが手元に残るときは、作業の記録も残します。'
     effects:
       - target: git
         kind: destructive
-        what: '開発ブランチか、Claude Code の worktree の `worktree-<name>` のブランチを checkout して pull します。ローカルの head ブランチを `git branch -D` で削除します。'
+        what: 'PR のブランチをチェックアウトしていれば、開発ブランチに切り替え、最新の変更を取り込みます。Claude Code の worktree では、`worktree-<name>` に切り替えます。PR に無い変更が無ければ、ローカルの head ブランチを `git branch -D` で削除します。'
       - target: file
         kind: destructive
-        what: '`.pecot/state/` の下のフラグを消します。'
+        what: '`.pecot/state/` の下の、PR の Issue の作業の記録を削除します。'
       - target: file
         kind: read
         what: 'プロジェクトの設定ファイルを読みます。対象のリポを含む設定を探すため、`.pecot/config/projects` の設定ファイルとアクティブな設定ファイルを全部読みます。'
@@ -829,49 +828,7 @@ entries:
     default_notes:
       pr_ref: '短い形の `N` は、引数 `repo` の値で補います。その値が無ければ、今のディレクトリの git remote で補います。'
       project: '省くと、対象のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブな設定を使います。'
-    behaviors:
-      - id: PW-SESSION-FINISH-01
-        pattern: event
-        statement: 'マージ済みの PR の読み取りを受けると、手元を片付けます。GitHub を読み書きせず、Issue を閉じず、ボードの列も動かしません'
-      - id: PW-SESSION-FINISH-07
-        pattern: event
-        statement: 'ブランチを切り替えると、`origin` の remote（無ければ最初の remote）から `develop_branch` を pull します'
-      - id: PW-SESSION-FINISH-08
-        pattern: event
-        statement: 'pull すると、ローカルの head ブランチを `git branch -D` で削除し、`deletedBranches` に `local` で入れます'
-      - id: PW-SESSION-FINISH-09
-        pattern: event
-        statement: 'ローカルの片付けを終えると、フラグのファイルを消します'
-      - id: PW-SESSION-FINISH-19
-        pattern: unwanted
-        statement: 'もしセッションのリポジトリが PR のリポジトリと違うなら、`warnings` に 1 つ入れ、ローカルの片付けを飛ばします'
-      - id: PW-SESSION-FINISH-23
-        pattern: unwanted
-        statement: 'もし checkout に失敗したなら、pull と `git branch -D` を飛ばします'
-      - id: PW-SESSION-FINISH-24
-        pattern: unwanted
-        statement: 'もし PR がマージされていないなら、`kind` が `pr-state` の失敗を返し、GitHub の画面でマージするよう案内する文を `detail` に入れ、何も変えません'
-      - id: PW-SESSION-FINISH-28
-        pattern: unwanted
-        statement: 'もし `pr_ref` の形が誤っているか、`reads.pull_request` が `pr_ref` の PR でないなら、`kind` が `invalid-input` の失敗を返します'
-      - id: PW-SESSION-FINISH-33
-        pattern: event
-        statement: '閉じる Issue を待っている Issue の判定がマージで変わると、その Issue を `readinessChanges` に入れます。変わった Issue が無ければ空の配列にします'
-      - id: PW-SESSION-FINISH-35
-        pattern: event
-        statement: 'マージしたブランチの上にスタックした Issue があると、`restack` に入れ、`pr_restack` でのスタックし直しを `warnings` で案内します'
-      - id: PW-SESSION-FINISH-43
-        pattern: unwanted
-        statement: 'もし対象のリポを含む設定が無いなら、`kind` が `repo-not-in-project` の失敗を返します'
-      - id: PW-SESSION-FINISH-44
-        pattern: event
-        statement: '`project` に設定の名前を渡して呼ぶと、対象のリポを含む設定が 2 つ以上あっても、その設定を使います'
-      - id: PW-SESSION-FINISH-46
-        pattern: unwanted
-        statement: 'もし `.pecot-session-title` の番号が PR の閉じる Issue でないなら、`.pecot-base` と `.pecot-session-title` を消さずに残します'
-      - id: PW-SESSION-FINISH-48
-        pattern: unwanted
-        statement: 'もし判定に要る読み取りが `reads` に無いなら、その Issue を判定せず、足りない読み取りを `warnings` で案内します'
+    behaviors: []
   PW-SESSION-SHOW:
     arguments:
       project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、対象のリポを含む設定を使います。'

@@ -80,6 +80,19 @@ describe('git のテストダブル', () => {
     })
   })
 
+  it('changedOutputs を指定した応答の後だけ、ほかの行の stdout を変更する', async () => {
+    await explains('git のテストダブルの応答の変化のテストです。`changedOutputs` を指定した `git fetch` の前と後で、`git rev-parse FETCH_HEAD` の stdout が変わることを確認します。')
+    const { git, repository, run } = givenStepSync('git のテストダブルがある', () => prepare())
+    givenStepSync('FETCH_HEAD の応答と、FETCH_HEAD を変更する fetch の応答を足している', () => {
+      git.respond(repository, { 'rev-parse FETCH_HEAD': { stdout: 'a\n' }, 'fetch origin': { changedOutputs: { 'rev-parse FETCH_HEAD': 'b\n' } } })
+    })
+    const results = whenStepSync('fetch の前と後に FETCH_HEAD を読む', () => [['rev-parse', 'FETCH_HEAD'], ['fetch', 'origin'], ['rev-parse', 'FETCH_HEAD']].map(arguments_ => run(repository, arguments_).stdout))
+    thenStepSync('fetch の後だけ、変更した stdout を返す', () => {
+      expect(results).toEqual(['a\n', '', 'b\n'])
+      expect(git.problems()).toEqual([])
+    })
+  })
+
   it('8 文字の ID を含む引数に応答し、作業ディレクトリ・引数・一時の index を記録する', async () => {
     await explains('git のテストダブルの記録のテストです。応答の行の `<ID>` が製品の作る 8 文字の ID に一致し、作業ディレクトリ・引数・`GIT_INDEX_FILE` が `calls` で読み取れることを確認します。')
     const { git, repository, run } = givenStepSync('git のテストダブルがある', () => prepare())

@@ -503,7 +503,8 @@ Given(/^親の PR が、squash で `([\w/-]+)` にマージされている$/u, f
   squashLowerInto(this, target)
 })
 
-Given(/^`([\w/-]+)` の PR が、squash で `([\w/-]+)` にマージされている$/u, function (this: World, branch: string, target: string) {
+// 片付けるブランチの `feat/demo/12` は、merged-branches.ts がマージする
+Given(/^`(?!feat\/demo\/12`)([\w/-]+)` の PR が、squash で `([\w/-]+)` にマージされている$/u, function (this: World, branch: string, target: string) {
   squashInto(this, branch, target)
 })
 

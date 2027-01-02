@@ -1,4 +1,4 @@
-// PR の参照（pr_ref）の読み方。pr show・pr merge・session finish が共有する。
+// PR の参照（pr_ref）の読み方。pecot-workflow と pecot-actions が共有する。
 import { ReferenceParseError, parsePullRequestReference } from '../domain/reference-parser.js'
 import { resolveShortReferenceBase, withUnreadableReason } from '../domain/repository-resolver.js'
 import { gitRunnerFor } from '../infra/git.js'

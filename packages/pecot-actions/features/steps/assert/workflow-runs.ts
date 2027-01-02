@@ -25,16 +25,16 @@ import { createImageBranch, createMarkdownBranch, createStackPulls, createUnlink
 import { COMMENT_ID, dispatchEvent, MAINTAINER, pullRequestEvent, pullRequestFactsOf, READER } from '../../support/events.js'
 import type { Event, EventFactory } from '../../support/events.js'
 import { hasErrorReply } from '../../support/github-errors.js'
-import { findMergingPullRequest, mergePullRequest } from '../../support/pull-request.js'
+import { addIssues } from '../../support/issues.js'
+import { addPullRequest, findPullRequest, pullRequestRules } from '../../support/pull-request.js'
 import { setServer } from '../../support/received-requests.js'
 import { addEarlierFindings, EARLIER_REVIEW_FILTER, earlierReviews, findReviewScenario, postReview, reviewRules, reviewScenarioOf } from '../../support/review.js'
 import type { ReviewScenario } from '../../support/review.js'
 import { setStepLog } from '../../support/step-log.js'
-import { SANDBOX_TIMEOUT, sandboxWorldOf, testMethodOf } from '../../support/test-methods.js'
+import { SANDBOX_TIMEOUT, sandboxWorldOf } from '../../support/test-methods.js'
 import { ConcurrencyGroups } from '../../support/concurrency-groups.js'
 import { installExecutable, installGit } from '../../support/executables.js'
 import type { ExecutableResponse } from '../../support/executables.js'
-import { requireFailed } from '../../support/action-results.js'
 import {
   boardForNewFields,
   boardWithWaitingIssue,
@@ -46,7 +46,6 @@ import {
   issueWithoutBranch,
   maintainerPermission,
   markdownBranch,
-  mergedPullRequest,
   NEEDS_ATTENTION_OPTION,
   OTHER_PULL_REQUEST,
   PARENT_PULL_REQUEST,
@@ -117,14 +116,14 @@ jobs:
           execution-file: \${{ steps.claude.outputs.execution_file }}
 `
 
-// PR がマージされると session-finish の action を実行する、利用者のワークフロー
-const FINISH_WORKFLOW = `
+// session-finish の action を実行する、利用者のワークフロー
+function finishWorkflow(trigger: string, condition: string, pull: string): string {
+  return `
 on:
-  pull_request:
-    types: [closed]
+${trigger}
 jobs:
   finish:
-    if: \${{ github.event.pull_request.merged }}
+    if: \${{ ${condition} }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -132,9 +131,13 @@ jobs:
       - name: Finish the merged PR
         uses: pecotcraft/pecot/packages/pecot-actions/session-finish@main
         with:
-          token: \${{ secrets.BOARD_TOKEN }}
-          pr: \${{ github.event.pull_request.number }}
+          token: \${{ secrets.ISSUES_TOKEN }}
+          pr: ${pull}
 `
+}
+
+const FINISH_WORKFLOW = finishWorkflow('  pull_request:\n    types: [closed]', 'github.event.pull_request.merged', '${{ github.event.pull_request.number }}')
+const FINISH_MANUALLY_WORKFLOW = finishWorkflow('  workflow_dispatch:', 'true', String(PULL_REQUEST))
 
 // 並列に送信された要求を、GitHub のテストダブルが応答の前に受信するための時間
 export const RESPONSE_DELAY_MILLISECONDS = 20
@@ -194,6 +197,8 @@ interface RunState {
   ownerType: 'Organization' | 'User'
   // checkout のテストダブルが、ボードの設定のほかに書くファイルのパスと内容
   readonly files: Map<string, string>
+  // checkout したリポジトリに、ボードの設定があるか
+  hasBoardConfig: boolean
   nodeOptions: string | undefined
   github: FakeGithub | undefined
   relay: GheRelay | undefined
@@ -229,6 +234,7 @@ export function stateOf(world: World): RunState {
     runnerVariables: {},
     ownerType: 'User',
     files: new Map(),
+    hasBoardConfig: true,
     nodeOptions: undefined,
     github: undefined,
     relay: undefined,
@@ -287,19 +293,19 @@ Given('GHE.com のリポのワークフローが、自動レビューの後に r
   state.responses.push(...pullRequestWithoutStoppedComment())
 })
 
-// session-finish の token には、ボードを変更できるトークンを指定する
-Given('利用者のワークフローは、PR がマージされると session-finish を実行する', async function (this: World) {
+Given(/^利用者のワークフローは、PR がマージされると `?session-finish`? を実行する$/u, async function (this: World) {
   const state = stateOf(this)
   state.workflow = await parseWorkflowFile('finish.yml', FINISH_WORKFLOW)
-  state.secrets = { ...state.secrets, BOARD_TOKEN: 'board-token' }
+  state.secrets = { ...state.secrets, ISSUES_TOKEN: 'issues-token' }
 })
 
 Given(/^利用者のリポジトリに、`(packages\/pecot-actions\/session-finish)` を指定したワークフローがある$/, async function (this: World, action: string) {
   if (!FINISH_WORKFLOW.includes(`uses: pecotcraft/pecot/${action}@`)) throw new Error(`ワークフローに ${action} の step がありません`)
   const state = stateOf(this)
   state.workflow = await parseWorkflowFile('finish.yml', FINISH_WORKFLOW)
-  state.secrets = { ...state.secrets, BOARD_TOKEN: 'board-token' }
-  state.responses.push(...mergedPullRequest())
+  state.secrets = { ...state.secrets, ISSUES_TOKEN: 'issues-token' }
+  addPullRequest(this, TASK_BRANCH, 'main')
+  addIssues(this, [ISSUE], 'task')
 })
 
 Given(/^環境変数 `(\w+)` に、`(\S+)` が設定されている$/, function (this: World, name: string, value: string) {
@@ -411,11 +417,8 @@ Given('ボードに、前提の Issue と、それを待つ Blocked の Issue �
 })
 
 Given('ブランチの名前が前提の Issue の番号で終わる PR がある', function (this: World) {
-  pullRequestFactsOf(this).branch = TASK_BRANCH
-})
-
-Given('その PR の本文に、Issue を閉じるキーワードは無い', function (this: World) {
-  stateOf(this).responses.push(...mergedPullRequest())
+  addPullRequest(this, TASK_BRANCH, 'main')
+  addIssues(this, [ISSUE], 'task')
 })
 
 Given('ブランチの名前が番号で終わらない PR がある', function (this: World) {
@@ -661,6 +664,16 @@ async function runOnBoard(world: World, state: RunState, board: BoardScenario, w
 }
 
 /**
+session-finish に Scenario の PR を指定する、利用者のワークフローを手動で実行する
+*/
+export async function finishManually(world: World): Promise<void> {
+  const state = stateOf(world)
+  state.workflow = await parseWorkflowFile('finish.yml', FINISH_MANUALLY_WORKFLOW)
+  state.secrets = { ...state.secrets, ISSUES_TOKEN: 'issues-token' }
+  await runOnEvent(world, MANUAL_RUN)
+}
+
+/**
 イベントを runner のテストダブルに渡し、ワークフローを最後まで実行する
 */
 export async function runOnEvent(world: World, create: EventFactory): Promise<void> {
@@ -672,12 +685,17 @@ export async function runOnEvent(world: World, create: EventFactory): Promise<vo
   const event = create(RUNNER_REPOSITORY)
   const review = workflow.name === 'pecot-review.yml' ? reviewScenarioOf(world) : undefined
   installExecutables(world, state, review)
-  const merging = findMergingPullRequest(world)
-  if (merging !== undefined) state.responses.push(...mergePullRequest(world, merging, board))
+  const pull = findPullRequest(world)
+  if (pull !== undefined) {
+    if (event.event_name === 'pull_request' && event.event['action'] === 'closed') pull.state = 'MERGED'
+    state.responses.push(...pullRequestRules(world, pull))
+  }
   if (board === undefined) {
     const config = projectConfig(new URL(state.serverUrl).hostname)
+    const files = new Map(state.files)
+    if (state.hasBoardConfig) files.set(config.path, config.content)
     const responses = [...state.responses, ...boardResponses(state, event), ...review === undefined ? [] : reviewRules(review)]
-    await execute(world, state, workflow, event, responses, actionsWith(state, new Map([[config.path, config.content], ...state.files]), review))
+    await execute(world, state, workflow, event, responses, actionsWith(state, files, review))
   }
   else {
     for (let earlier = 0; earlier < board.earlierRuns; earlier += 1) {
@@ -914,13 +932,12 @@ Then(/^(?:ボードの同期|board-sync の step )は(成功|失敗)する$/, { 
   expectEqual('board-sync の step の結果', stepOf(this, SYNC_STEP).outcome, result === '成功' ? 'success' : 'failure')
 })
 
-Then('session-finish の step は失敗する', function (this: World) {
-  if (testMethodOf(this) === 'action') requireFailed(this, 'session-finish')
-  else requireStepFailure(this, FINISH_STEP)
+Then(/^`?session-finish`? の step は失敗する$/u, function (this: World) {
+  requireStepFailure(this, FINISH_STEP)
 })
 
-Then('`session-finish` の step が成功する', function (this: World) {
-  expectEqual('session-finish の step の結果', stepOf(this, FINISH_STEP).outcome, 'success')
+Then(/^`session-finish` の step [がは]成功する$/u, function (this: World) {
+  requireStepSuccess(this, FINISH_STEP)
 })
 
 Then('finish と sync の job は実行されない', function (this: World) {
