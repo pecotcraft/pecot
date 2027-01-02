@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -31,6 +32,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 _CI = _REPO_ROOT / "tools/ci"
 _TEMPLATES = _CI / "templates/board-sync"
 _DEPLOY = _CI / "bin/deploy-board-sync.sh"
+_UPDATE = _CI / "bin/update-board-sync.sh"
 _PACKAGE = _CI / "bin/package-board-sync.sh"
 
 
@@ -159,20 +161,34 @@ def test_function_environment_has_every_key_handler_reads() -> None:
         assert set(variables) == expected
 
 
-@allure.title("WorkflowFile のパラメータの既定値は、存在するワークフローのファイル名にする")
-def test_workflow_file_defaults_name_existing_workflows() -> None:
-    """`template.yaml` の `WorkflowFile` で終わるパラメータ 4 件のテストです。既定値のファイルが、すべて `.github/workflows` に存在することを確認します。"""
+def _function_variables() -> dict[str, Any]:
+    return _template()["Resources"]["Function"]["Properties"]["Environment"]["Variables"]
+
+
+@allure.title("関数が起動するワークフローの環境変数は、存在するワークフローのファイル名にする")
+def test_workflow_file_variables_name_existing_workflows() -> None:
+    """`template.yaml` の関数の環境変数のうち、名前が `WORKFLOW_FILE` で終わる 4 件のテストです。値のファイルが、すべて `.github/workflows` に存在することを確認します。"""
     with given_step("board-sync の template.yaml がある"):
         pass
-    with when_step("template の WorkflowFile のパラメータを集める"):
-        parameters = _template()["Parameters"]
-        names = [name for name in parameters if name.endswith("WorkflowFile")]
+    with when_step("template からワークフローのファイル名の環境変数を集める"):
+        files = {k: v for k, v in _function_variables().items() if k.endswith("WORKFLOW_FILE")}
 
-    with then_step("4 つあり、既定のワークフローが実在することを確かめる"):
-        assert len(names) == 4
-        for name in names:
-            workflow = _REPO_ROOT / ".github/workflows" / parameters[name]["Default"]
-            assert workflow.is_file(), name
+    with then_step("4 つあり、ワークフローが実在することを確かめる"):
+        assert len(files) == 4
+        for name, file in files.items():
+            assert (_REPO_ROOT / ".github/workflows" / file).is_file(), name
+
+
+@allure.title("template のパラメータのうち、既定値を持つのは ConfigVersion だけにする")
+def test_only_config_version_has_a_default() -> None:
+    """`template.yaml` のパラメータのテストです。スタックの更新では、変更した既定値ではなく前回の値が使用されるため、既定値を持つパラメータが `ConfigVersion` だけであることを確認します。"""
+    with given_step("board-sync の template.yaml がある"):
+        pass
+    with when_step("template から既定値を持つパラメータを集める"):
+        names = [name for name, value in _template()["Parameters"].items() if "Default" in value]
+
+    with then_step("ConfigVersion だけであることを確かめる"):
+        assert names == ["ConfigVersion"]
 
 
 @allure.title("スケジュールの入力の source は、ハンドラの SCHEDULER_SOURCE と一致する")
@@ -261,31 +277,35 @@ def test_boundary_allows_every_queue_action_of_the_roles() -> None:
         assert scheduler == {"sqs:SendMessage"}
 
 
-@allure.title("deploy-board-sync.sh が書き込む SSM パラメータのパスは、template の既定値と一致する")
-def test_deploy_ssm_paths_match_template_defaults() -> None:
-    """`deploy-board-sync.sh` が書き込む SSM パラメータのパスのテストです。App ごとの秘密鍵と webhook の secret のパスが、`template.yaml` のパラメータの既定値と一致することを確認します。"""
+@allure.title(
+    "deploy-board-sync.sh が書き込む SSM パラメータのパスは、関数が読み取るパスと一致する"
+)
+def test_deploy_ssm_paths_match_template() -> None:
+    """`deploy-board-sync.sh` が書き込む SSM パラメータのパスのテストです。App ごとの秘密鍵と webhook の secret のパスが、`template.yaml` の関数の環境変数と、読み取りを許可したパラメータの両方と一致することを確認します。"""
     with given_step("deploy-board-sync.sh と template.yaml のファイルがある"):
         pass
     with when_step("deploy-board-sync.sh から SSM の prefix とパスを読む"):
         deploy = _DEPLOY.read_text(encoding="utf-8")
         prefix = re.search(r'^SSM_PREFIX="([^"]+)"$', deploy, flags=re.M)
 
-    with then_step("SSM のパスが template の既定値と一致することを確かめる"):
+    with then_step("SSM のパスが、関数の環境変数とロールの権限に一致することを確かめる"):
         assert prefix
         leaves = re.findall(r'"\$SSM_PREFIX/\$PUT_APP/([a-z-]+)"', deploy)
         assert leaves == ["app-private-key", "webhook-secret"]
-        parameters = _template()["Parameters"]
-        defaults = {
-            parameters[f"{app}Ssm{kind}Name"]["Default"]
-            for app in ("SecurityAlerts", "DependabotPrs")
-            for kind in ("PrivateKey", "WebhookSecret")
-        } | {parameters["SchedulerSsmPrivateKeyName"]["Default"]}
+        variables = {value for key, value in _function_variables().items() if "_SSM_" in key}
+        role = _template()["Resources"]["Role"]["Properties"]
+        readable = {
+            resource["Fn::Sub"].split(":parameter")[1]
+            for statement in role["Policies"][0]["PolicyDocument"]["Statement"]
+            if statement["Action"] == "ssm:GetParameters"
+            for resource in statement["Resource"]
+        }
         expected = {
             f"{prefix.group(1)}/{app}/{leaf}"
             for app in ("security-alerts", "dependabot-prs")
             for leaf in leaves
         } | {f"{prefix.group(1)}/scheduler/app-private-key"}
-        assert defaults == expected
+        assert (variables, readable) == (expected, expected)
 
 
 def _agent_denies() -> dict[str, dict[str, Any]]:
@@ -325,15 +345,15 @@ def test_agent_secret_reads_stay_denied_unconditionally() -> None:
         )
 
 
-@allure.title("deploy-board-sync.sh が使う環境変数名の抽出は、template の環境変数と一致する")
+@allure.title("update-board-sync.sh が使う環境変数名の抽出は、template の環境変数と一致する")
 def test_deploy_env_keys_parse_from_template() -> None:
-    """`deploy-board-sync.sh` が環境変数の反映を確認するために使う、変数名の抽出のテストです。`sed` で `template.yaml` から取り出した名前が、関数の環境変数のキーと順序も含めて一致することを確認します。"""
-    with given_step("環境変数名を取り出すコマンドと deploy-board-sync.sh がある"):
+    """`update-board-sync.sh` が環境変数の反映を確認するために使う、変数名の抽出のテストです。`sed` で `template.yaml` から取り出した名前が、関数の環境変数のキーと順序も含めて一致することを確認します。"""
+    with given_step("環境変数名を取り出すコマンドと update-board-sync.sh がある"):
         script = (
             "sed -n '/^        Variables:$/,/^      [^ ]/p' \"$1\" | "
-            "sed -n 's/^          \\([A-Z_][A-Z0-9_]*\\):$/\\1/p'"
+            "sed -n 's/^          \\([A-Z_][A-Z0-9_]*\\):.*$/\\1/p'"
         )
-        deploy = _DEPLOY.read_text(encoding="utf-8")
+        update = _UPDATE.read_text(encoding="utf-8")
 
     with when_step("取り出しのコマンドを template に当てて、環境変数名を得る"):
         out = run_attached(
@@ -342,10 +362,11 @@ def test_deploy_env_keys_parse_from_template() -> None:
             text=True,
             check=True,
         ).stdout.split()
-        variables = _template()["Resources"]["Function"]["Properties"]["Environment"]["Variables"]
+        variables = _function_variables()
 
-    with then_step("deploy-board-sync.sh に同じ取り出しのコマンドがあることを確かめる"):
-        assert "sed -n '/^        Variables:$/,/^      [^ ]/p'" in deploy
+    with then_step("update-board-sync.sh に同じ取り出しのコマンドがあることを確かめる"):
+        assert "sed -n '/^        Variables:$/,/^      [^ ]/p'" in update
+        assert script.split(" | ")[1] in update
 
     with then_step("取り出した名前が template の Variables と一致することを確かめる"):
         assert out == list(variables)
@@ -392,7 +413,7 @@ args, rest = sys.argv[1:], []
 profile = os.environ.get("AWS_PROFILE") or os.environ.get("AWS_DEFAULT_PROFILE")
 i = 0
 while i < len(args):
-    if args[i] in ("--region", "--profile"):
+    if args[i] in ("--region", "--profile", "--output"):
         profile = args[i + 1] if args[i] == "--profile" else profile
         i += 2
         continue
@@ -416,7 +437,7 @@ if rest[:2] == ["sts", "get-caller-identity"]:
     if error:
         print(error, file=sys.stderr)
         sys.exit(254)
-    print("{}")
+    print('{"Account": "111111111111"}')
     sys.exit(0)
 state = os.environ.get("FAKE_AWS_STATE")
 if state:
@@ -424,19 +445,18 @@ if state:
         log.write(" ".join(rest[:2]) + "\\n")
     if rest[:2] == ["cloudformation", "describe-stacks"]:
         print(os.environ["FAKE_STACK_PARAMS"])
-    if rest[:2] == ["lambda", "update-function-code"]:
-        with open(rest[rest.index("--zip-file") + 1].removeprefix("fileb://"), "rb") as package:
+    if rest[:2] == ["cloudformation", "package"]:
+        source = os.path.dirname(rest[rest.index("--template-file") + 1])
+        with open(f"{source}/function.zip", "rb") as package:
             digest = hashlib.sha256(package.read()).digest()
         with open(f"{state}/code-sha256", "w", encoding="utf-8") as code:
             code.write(os.environ.get("FAKE_CODE_SHA256") or base64.b64encode(digest).decode())
     if rest[:2] == ["lambda", "get-account-settings"]:
         print("100")
     if rest[:2] == ["lambda", "get-function-configuration"]:
-        if "CodeSha256" in rest:
-            with open(f"{state}/code-sha256", encoding="utf-8") as code:
-                print(code.read())
-        else:
-            print(os.environ["FAKE_FUNCTION_ENV"])
+        with open(f"{state}/code-sha256", encoding="utf-8") as code:
+            environment = json.loads(os.environ["FAKE_FUNCTION_ENV"])
+            print(json.dumps({"CodeSha256": code.read(), "Environment": environment}))
     sys.exit(0)
 print("unexpected aws call: " + " ".join(sys.argv[1:]), file=sys.stderr)
 sys.exit(99)
@@ -732,13 +752,26 @@ def test_package_files_are_readable_by_lambda(tmp_path: Path) -> None:
         assert modes == {"handler.js": "0o644", "handler.js.map": "0o644"}
 
 
+@allure.title("同じソースから作成したデプロイパッケージは、作成した環境が違っても同じ内容になる")
+def test_package_is_reproducible(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """`package-board-sync.sh` を、時間帯と umask を変えて 2 回実行したときのテストです。Lambda の関数の不要な更新を防ぐため、2 つの zip の SHA-256 が一致することを確認します。"""
+    with given_step("東京の時間帯で作成したデプロイパッケージがある"):
+        monkeypatch.setenv("TZ", "Asia/Tokyo")
+        first = _build_package(tmp_path).read_bytes()
+    with when_step("UTC の時間帯と別の umask で、デプロイパッケージをもう一度作成する"):
+        monkeypatch.setenv("TZ", "UTC")
+        second = _build_package(tmp_path, 0o077).read_bytes()
+
+    with then_step("2 つの内容が一致することを確かめる"):
+        assert hashlib.sha256(first).hexdigest() == hashlib.sha256(second).hexdigest()
+
+
 def _deploy_env(tmp_path: Path) -> dict[str, str]:
     """スタックがある AWS のテストダブルの環境変数。aws の呼び出しを aws.log に記録する。"""
-    template = _template()
-    variables = template["Resources"]["Function"]["Properties"]["Environment"]["Variables"]
+    variables = _function_variables()
     return {
         "FAKE_AWS_STATE": str(tmp_path),
-        "FAKE_STACK_PARAMS": "\t".join(template["Parameters"]),
+        "FAKE_STACK_PARAMS": "\t".join(_template()["Parameters"]),
         "FAKE_FUNCTION_ENV": json.dumps({"Variables": dict.fromkeys(variables, "x")}),
     }
 

@@ -257,3 +257,13 @@ Feature: 情報セキュリティ
       When 開発者が、開発コンテナのイメージを build する
       Then イメージの build が失敗する
       And actionlint が、イメージに配置されない
+
+  @CI-ALL-INFORMATION_SECURITY-013
+  Rule: deploy-board-sync.yml は、もし main 以外のブランチで起動されたなら、本番の Lambda を更新しない
+
+    @system @CI-ALL-INFORMATION_SECURITY-013-001
+    Scenario: 開発者が作業中のブランチで本番の更新を開始すると、本番の Lambda が変わらない
+      Given 作業中のブランチの Lambda のコードが、main と異なる
+      When 開発者が、作業中のブランチで本番の更新を開始する
+      Then 本番の更新がスキップされる
+      And 本番の Lambda の内容が変わらない

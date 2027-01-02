@@ -12,6 +12,31 @@
       ]
     },
     {
+      "Sid": "DeployPackage",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:AbortMultipartUpload"
+      ],
+      "Resource": [
+        "arn:aws:s3:::pecot-deploy-board-sync-<ACCOUNT_ID>",
+        "arn:aws:s3:::pecot-deploy-board-sync-<ACCOUNT_ID>/*"
+      ]
+    },
+    {
+      "Sid": "DeployServiceRole",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::<ACCOUNT_ID>:role/pecot-deploy-board-sync-cfn",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "cloudformation.amazonaws.com"
+        }
+      }
+    },
+    {
       "Sid": "StackGlobal",
       "Effect": "Allow",
       "Action": [

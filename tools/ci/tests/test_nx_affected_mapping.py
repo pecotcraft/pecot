@@ -614,6 +614,9 @@ def test_out_of_lane_input_reruns_only_consumer_lane(
         # ci のシナリオは、ボードを同期する Lambda を、テスト用の AWS のアカウントのキューで実行する。
         ("tools/ci/src/board-sync/handler.mjs", {"ci:test-features-aws"}),
         ("tools/ci/templates/board-sync/template.yaml", {"ci:test-features-aws"}),
+        ("tools/ci/bin/update-board-sync.sh", {"ci:test-features-aws"}),
+        # ci のシナリオは、本番の更新の結果を通知する Issue を、テスト環境のリポに作成する。
+        ("tools/ci/bin/notify-board-sync-deploy.sh", {"ci:test-features-github"}),
         # MCP サーバのソースは、ツールを呼び出す Scenario が読む。
         ("plugins/pecot-workflow/cli/src/main.ts", {"pecot-workflow:test-features-github"}),
         # シナリオの実行の仕組みは、テスト環境につなぐどのテストスイートも読む。
@@ -1387,7 +1390,10 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
             # 当たる側。.githooks/ の外のファイルも、テストが読むなら、それを読むテストスイートが動く。
             ("tools/ci/bin/run-pr-checks.sh", {"ci:test-lib"}),
             # run.sh が step-gate.sh を通して呼ぶので、githooks のすべてのテストスイートが読む。
-            ("tools/ci/bin/run-pnpm.sh", _GITHOOKS_GRAPH | {"ci:test-lib", "ci:test-features"}),
+            (
+                "tools/ci/bin/run-pnpm.sh",
+                _GITHOOKS_GRAPH | {"ci:test-lib", "ci:test-features", "ci:test-features-aws"},
+            ),
             (
                 "tools/ci/src/board-sync/handler.mjs",
                 _CI_CHECKS | {"ci:test-features", "ci:test-features-aws"},
@@ -1396,6 +1402,15 @@ def test_gate_selects_only_the_lanes_the_change_reaches(
                 "tools/ci/templates/board-sync/template.yaml",
                 _CI_CHECKS | {"ci:test-features", "ci:test-features-aws"},
             ),
+            (
+                "tools/ci/bin/update-board-sync.sh",
+                _CI_CHECKS | {"ci:test-features", "ci:test-features-aws"},
+            ),
+            (
+                "tools/ci/bin/notify-board-sync-deploy.sh",
+                _CI_CHECKS | {"ci:test-features", "ci:test-features-github"},
+            ),
+            (".github/workflows/deploy-board-sync.yml", _CI_CHECKS | {"ci:test-features"}),
             (".github/workflows/dependabot-commit.yml", _CI_CHECKS),
             (".github/workflows/pecot-board-sync.yml", _CI_CHECKS),
             (

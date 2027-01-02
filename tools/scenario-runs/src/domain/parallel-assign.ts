@@ -1,4 +1,4 @@
-// テスト環境の設定やファイル全体を読む Scenario に付与するタグ。ほかの Scenario と重ねない。
+// テスト環境の設定・ファイル全体・Issue の一覧を読む Scenario に付与するタグ。ほかの Scenario と重ねない。
 // リポの PECOT_WORKFLOW_APP_* は組織の鍵より優先されるので、リポに鍵を登録する Scenario にも付与する。
 // main の pecot-board-sync.yml の実行は、ほかの Scenario が開始する同期の完了まで待機し、時間が長くなるので、それを待つ Scenario にも付与する
 const EXCLUSIVE_TAG = '@sandbox-exclusive'
