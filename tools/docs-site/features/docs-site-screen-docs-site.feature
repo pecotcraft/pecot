@@ -603,3 +603,15 @@ Feature: ドキュメントサイト
       And どのライブラリにも、要件が無い
       When 利用者が、「開発者向け」のページを開く
       Then 本文の一覧の 1 番目の階層に、「開発ツール」と「開発スキル」だけがこの順に表示される
+
+  @DOCS_SITE-SCREEN-DOCS_SITE-019
+  Rule: ドキュメントサイトは、ライブラリの機能の関数名と説明文を、機能の名前の見出しの下に表示する
+
+    @component-integration @DOCS_SITE-SCREEN-DOCS_SITE-019-001
+    Scenario: text-rules に説明文のある `Lint Japanese text` の Feature があると、見出しの下に関数名と説明文を表示する
+      Given text-rules に、名前が `Lint Japanese text` の Feature がある
+      And 名前が `Lint Japanese text` の Feature の説明文に、関数名 `lintText()` と「日本語の文を検査する関数です。」の段落がある
+      And 名前が `Lint Japanese text` の Feature に、要件 `REQ-001` がある
+      When 開発者が、ドキュメントサイトを作成する
+      Then ドキュメントサイトの作成が成功する
+      And 「開発者向け」にある text-rules のページの `Lint Japanese text` の見出しと表の間に、関数名 `lintText()` と「日本語の文を検査する関数です。」がこの順に表示される

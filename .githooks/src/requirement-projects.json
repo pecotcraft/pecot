@@ -1,5 +1,5 @@
 {
-  "scopes": ["SKILL", "MCP", "WORKFLOW", "ACTION", "HOOK", "COMMAND", "SCREEN", "FUNCTION", "API", "ALL"],
+  "scopes": ["SKILL", "MCP", "WORKFLOW", "ACTION", "HOOK", "COMMAND", "SCREEN", "FUNCTION", "LIBRARY", "ALL"],
   "products": {
     "packages/pecot-actions": "PA",
     "plugins/pecot-coordinator": "PC",

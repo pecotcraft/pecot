@@ -55,11 +55,11 @@ describe('buildRequirements', () => {
   })
 
   it('Feature の説明文を、字下げを除いた段落にして、ページの主題とともに返す', async () => {
-    await explains('`.feature` から要件と説明文を集める `buildRequirements` のテストです。説明文のある Feature だけを、段落の間に空行を 1 つ置いた文字列で返すことを確認します。Rule の無い Feature も対象になり、サイトにページの無い名前の Feature は対象になりません。')
-    const files = givenStepSync('2 段落の説明文がある Feature と、説明文の無い Feature と、主題の名前でない Feature がある', (): FeatureFile[] => [
+    await explains('`.feature` から要件と説明文を集める `buildRequirements` のテストです。説明文のある Feature だけを、段落の間に空行を 1 つ置いた文字列で返すことを確認します。Rule の無い Feature も対象になり、製品の Feature のうち、サイトにページの無い名前のものは対象になりません。')
+    const files = givenStepSync('2 段落の説明文がある Feature と、説明文の無い Feature と、製品にある主題の名前でない Feature がある', (): FeatureFile[] => [
       { path: 'plugins/pecot-tools/features/aws_s3_ls.feature', document: document('aws_s3_ls', [], '  一覧を取得します。\n  調査で使用します。\n\n\n  Runs once.\n  Then stops.') },
       { path: 'plugins/pecot-tools/features/pecot-tools.feature', document: document('pecot-tools', []) },
-      { path: 'libs/text-rules/features/a.feature', document: document('text-rules', [], '  規則です。') },
+      { path: 'plugins/pecot-tools/features/a.feature', document: document('例外処理', [], '  規則です。') },
     ])
     const result = whenStepSync('要件と説明文を集める', () => buildRequirements(files, SUBJECTS))
     thenStepSync('aws_s3_ls の説明文だけを返す', () => {
@@ -67,6 +67,21 @@ describe('buildRequirements', () => {
         name: 'aws_s3_ls',
         description: '一覧を取得します。調査で使用します。\n\nRuns once. Then stops.',
         subject: { kind: 'item', product: 'pecot-tools', name: 'aws_s3_ls' },
+      }])
+    })
+  })
+
+  it('製品でない project の Feature の説明文は、Feature の名前を付けて、その project の主題とともに返す', async () => {
+    await explains('`.feature` から要件と説明文を集める `buildRequirements` のテストです。Feature の名前がページの名前と異なっても、project のページの見出しの下に表示できるように、説明文を返すことを確認します。')
+    const files = givenStepSync('libs/text-rules/ の Feature に、関数名と説明の 2 段落の説明文がある', (): FeatureFile[] => [
+      { path: 'libs/text-rules/features/a.feature', document: document('Lint Japanese text', [], '  `lintText()`\n\n  文を検査します。') },
+    ])
+    const result = whenStepSync('要件と説明文を集める', () => buildRequirements(files, SUBJECTS))
+    thenStepSync('project の主題に Feature の名前を付けて、説明文を返す', () => {
+      expect(result.features).toEqual([{
+        name: 'Lint Japanese text',
+        description: '`lintText()`\n\n文を検査します。',
+        subject: { kind: 'project', product: 'text-rules', name: 'Lint Japanese text' },
       }])
     })
   })

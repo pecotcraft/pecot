@@ -177,10 +177,10 @@ Feature: テストレポート
       And テストの結果が、開発スキルの「機能別」の「スキル」にある `DEV_SKILLS-SKILL-SANDBOX_CHECK` の下に表示される
 
     @component-integration @CI-WORKFLOW-TEST_REPORT-010-012
-    Scenario: text-rules の文章の検査のシナリオの結果があると、text-rules の「機能別」の「API」に表示する
-      Given text-rules の `TEXT_RULES-API-LINT_TEXT` に、シナリオの結果が 1 件ある
+    Scenario: text-rules の文章の検査のシナリオの結果があると、text-rules の「機能別」の「ライブラリ」に表示する
+      Given text-rules の `TEXT_RULES-LIBRARY-LINT_TEXT` に、シナリオの結果が 1 件ある
       When 開発者が、テストレポートを作成する
-      Then シナリオの結果が、text-rules の「機能別」の「API」にある `TEXT_RULES-API-LINT_TEXT` の下に表示される
+      Then シナリオの結果が、text-rules の「機能別」の「ライブラリ」にある `TEXT_RULES-LIBRARY-LINT_TEXT` の下に表示される
       And pecot-visual の下に、そのシナリオの結果が表示されない
 
   @CI-WORKFLOW-TEST_REPORT-011

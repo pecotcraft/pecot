@@ -71,6 +71,7 @@ const FILES: Readonly<Record<string, string>> = {
   '信頼性': 'reliability',
   '性能': 'performance',
   '.feature の文の規則': 'feature-text',
+  'Lint Japanese text': 'lint-text',
   'hook の規則': 'hooks',
 }
 // Given が project を指定しない Feature の、project
@@ -145,9 +146,9 @@ function addRequirement(world: RequirementsWorld, name: string, label: string, s
 }
 
 // 識別子のある Rule が無い Feature には、識別子の無い Rule を 1 つ書く
-function textOf({ name, requirements }: SiteFeature): string {
+function textOf({ name, requirements, description = [] }: SiteFeature): string {
   const rules = requirements.map(({ id, rule, scenario }) => ({ tag: `@${id}`, rule, scenario }))
-  return featureText(name, rules.length === 0 ? [{ rule: '識別子の無い Rule' }] : rules)
+  return featureText(name, rules.length === 0 ? [{ rule: '識別子の無い Rule' }] : rules, description.flatMap(paragraph => ['', `  ${paragraph}`]))
 }
 
 function pagesOf(names: readonly string[]): readonly string[] {
@@ -217,6 +218,11 @@ Given(/^名前が `([^`]+)` の Feature に、(eval のある|eval の無い)?�
 
 Given(/^(\S+) に、名前が `([^`]+)` の Feature がある$/u, function (this: RequirementsWorld, project: string, name: string) {
   addFeature(this, name, project)
+})
+
+Given(/^名前が `([^`]+)` の Feature の説明文に、関数名 `([^`]+)` と「([^」]+)」の段落がある$/u, function (this: RequirementsWorld, name: string, symbol: string, sentence: string) {
+  const described = { ...addFeature(this, name), description: [`\`${symbol}\``, sentence] }
+  this.features = this.features.map(feature => feature.name === name ? described : feature)
 })
 
 // 識別子の先頭の部分と、project の名前・Feature の名前
@@ -477,6 +483,13 @@ Then(/^(.+ページ)の「機能要件」に、(`.+`) の見出しだけが表�
   const tables = featureTables(this, pagePath(name))
   const expected = features.matchAll(/`([^`]+)`/gu).map(match => match[1] ?? '').toArray()
   assert.deepEqual(new Set(Object.keys(tables)), new Set(expected))
+})
+
+Then(/^(.+ページ)の `([^`]+)` の見出しと表の間に、関数名 `([^`]+)` と「([^」]+)」がこの順に表示される$/u, function (this: RequirementsWorld, name: string, feature: string, symbol: string, sentence: string) {
+  const part = page(this, pagePath(name)).split(/<h3[^>]*>/u).find(section => section.startsWith(`${feature}<`)) ?? ''
+  const lead = part.split('<table', 1)[0] ?? ''
+  const paragraphs = lead.matchAll(/<p class="(iface-[^"]+)">([\s\S]*?)<\/p>/gu).map(match => [match[1], (match[2] ?? '').replaceAll(/<[^>]+>/gu, '')]).toArray()
+  assert.deepEqual(paragraphs, [['iface-tool-name', symbol], ['iface-lead', sentence]])
 })
 
 Then(literal('どちらの見出しの下の表にも、その Feature の要件だけが表示される'), function (this: RequirementsWorld) {

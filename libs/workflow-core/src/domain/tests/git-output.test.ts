@@ -9,7 +9,7 @@ import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpe
 import { formatHinted } from '../command-hint.js'
 import { gitFailureText, gitReasonOf, logOf } from '../git-output.js'
 
-testFeature('WORKFLOW_CORE-API-BRANCH')
+testFeature('WORKFLOW_CORE-LIBRARY-COMMON')
 
 const ADD_FAILURE = 'Preparing worktree (new branch \'wt1\')\nfatal: \'/w/occupied\' already exists\n'
 

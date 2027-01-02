@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import { activeIssueOf } from '../../src/infra/git.js'
+import { activeIssueFromBranch } from '../../src/domain/branch-name.js'
+import { gitCurrentBranch, primaryRemoteRepository } from '../../src/infra/git.js'
 import { createRepository, git } from './git.js'
 import { resultOf, runTool } from './tool.js'
 import { literal } from './world.js'
@@ -47,7 +48,8 @@ Given(/^作業ディレクトリが、「(.+)」の状態になっている$/, f
 })
 
 When(literal('ツールが、作業中の Issue を取得する'), async function (this: CoreWorld) {
-  await runTool(this, () => activeIssueOf(this.workingDirectory))
+  const directory = this.workingDirectory
+  await runTool(this, () => activeIssueFromBranch(primaryRemoteRepository(directory), gitCurrentBranch(directory)))
 })
 
 Then(literal('owner/repo の Issue #387 が返る'), function (this: CoreWorld) {

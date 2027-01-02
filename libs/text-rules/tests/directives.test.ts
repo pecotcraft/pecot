@@ -9,7 +9,7 @@ import { givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../to
 import { explains } from './helpers/explains.js'
 import { testFeature } from './helpers/test-feature.js'
 
-testFeature('TEXT_RULES-API-LINT_TEXT')
+testFeature('TEXT_RULES-LIBRARY-LINT_TEXT')
 
 const DISABLE = '<!-- textlint-disable -->'
 const LONG = `${'設定の一覧を順に確認し、'.repeat(3)}${'x'.repeat(80)}。`

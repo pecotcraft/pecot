@@ -15,7 +15,7 @@ import { givenStepSync, thenStepSync, whenStepSync } from './_helpers/step.js'
 import { explains } from './_helpers/explains.js'
 import { testFeature } from './_helpers/test-feature.js'
 
-testFeature('WORKFLOW_CORE-API-COMMON')
+testFeature('WORKFLOW_CORE-LIBRARY-COMMON')
 
 describe('PecotError', () => {
   it('PecotError は Error を継承し、指定したメッセージを持つ', async () => {

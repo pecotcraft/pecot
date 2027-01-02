@@ -35,7 +35,7 @@ import { GitHubAPIError, GitHubAuthError, GitHubNotFoundError, RateLimitStop } f
 import { QUERY_GET_PROJECT_ID_USER } from '../queries.js'
 import { ignoredDiagnostics, recordDiagnostics } from '../../../../tests/_helpers/recording-diagnostics.js'
 
-testFeature('WORKFLOW_CORE-API-COMMON')
+testFeature('WORKFLOW_CORE-LIBRARY-GITHUB_CLIENT')
 
 useIsolatedEnvironment()
 

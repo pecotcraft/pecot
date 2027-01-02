@@ -6,7 +6,7 @@
 
 | 項目 | 決まり |
 |---|---|
-| 形 | `@<製品>-<適用する範囲>-<機能>-<番号>`（例: `@PW-MCP-ISSUE_CHECK-001`・`@TEXT_RULES-API-LINT_TEXT-001`・`@CI-WORKFLOW-RELEASE-001`）。番号は 3 桁以上の数で、3 桁に満たないときは先頭を 0 で埋める |
+| 形 | `@<製品>-<適用する範囲>-<機能>-<番号>`（例: `@PW-MCP-ISSUE_CHECK-001`・`@TEXT_RULES-LIBRARY-LINT_TEXT-001`・`@CI-WORKFLOW-RELEASE-001`）。番号は 3 桁以上の数で、3 桁に満たないときは先頭を 0 で埋める |
 | 製品 | プラグインと pecot-actions は `PW`・`PV`・`PT`・`PC`・`PA`。ライブラリ・開発ツール・開発スキルは、`project.json` の `name` を大文字に変換し、`-` を `_` に置き換えたもの |
 | `.feature` の名前 | 番号を除いた識別子を小文字にし、`_` を `-` に置き換えた名前（例: `pw-mcp-issue-check.feature`） |
 | `.feature` の配置先 | 要件の対象の project の `features/` |

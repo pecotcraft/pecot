@@ -7,7 +7,7 @@ import { givenStepSync, thenStepSync, whenStepSync } from '../../../tools/living
 import { explains } from './helpers/explains.js'
 import { testFeature } from './helpers/test-feature.js'
 
-testFeature('TEXT_RULES-API-LINT_TEXT')
+testFeature('TEXT_RULES-LIBRARY-LINT_TEXT')
 
 describe('公開 API の定数', () => {
   it('公開 API の PRESET_NAMES は、契約で決めた 2 つの preset を、決めた順で含む', async () => {

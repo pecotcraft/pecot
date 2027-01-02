@@ -14,7 +14,7 @@ import { explains } from './helpers/explains.js'
 import { testFeature } from './helpers/test-feature.js'
 import { lintAll } from './helpers/strings.js'
 
-testFeature('TEXT_RULES-API-LINT_TEXT')
+testFeature('TEXT_RULES-LIBRARY-LINT_TEXT')
 
 const SENTENCE_LENGTH = 'sentence-length'
 

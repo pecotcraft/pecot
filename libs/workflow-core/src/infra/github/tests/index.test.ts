@@ -15,7 +15,7 @@ import { ReposApi } from '../repos.js'
 import { ignoredDiagnostics } from '../../../../tests/_helpers/recording-diagnostics.js'
 import { startClient, useFakeGithub } from './fake-client.js'
 
-testFeature('WORKFLOW_CORE-API-COMMON')
+testFeature('WORKFLOW_CORE-LIBRARY-GITHUB_CLIENT')
 
 useFakeGithub()
 

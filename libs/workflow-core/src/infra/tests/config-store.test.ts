@@ -33,7 +33,7 @@ import { explains } from '../../../tests/_helpers/explains.js'
 import { testFeature } from '../../../tests/_helpers/test-feature.js'
 import { givenStepSync, outcomeOf, replay, thenStepSync, whenStepSync } from '../../../tests/_helpers/step.js'
 
-testFeature('WORKFLOW_CORE-API-PROJECT_CONFIG')
+testFeature('WORKFLOW_CORE-LIBRARY-LOAD_CONFIG')
 
 useIsolatedEnvironment()
 

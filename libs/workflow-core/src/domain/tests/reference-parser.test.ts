@@ -12,7 +12,7 @@ import { createIssueReference, issueReferenceKey, issueReferenceToCliReference, 
 import { validationErrorTextOutput } from '../../../tests/_helpers/python-output.js'
 import { createRepositoryReference } from '../repository-resolver.js'
 
-testFeature('WORKFLOW_CORE-API-ISSUE_REFERENCE')
+testFeature('WORKFLOW_CORE-LIBRARY-COMMON')
 
 const base = createRepositoryReference('o', 'r')
 

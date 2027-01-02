@@ -80,6 +80,8 @@ export interface SiteFeature {
   readonly project: string
   readonly name: string
   readonly file: string
+  // Feature の下の説明文の段落
+  readonly description?: readonly string[]
   readonly requirements: readonly SiteRequirement[]
 }
 

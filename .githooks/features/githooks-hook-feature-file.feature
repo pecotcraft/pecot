@@ -88,9 +88,9 @@ Feature: .feature の検査
       And 違反が 1 件も表示されない
 
     @component-integration @GITHOOKS-HOOK-FEATURE_FILE-002-006
-    Scenario: text-rules に `text-rules-api-lint-text.feature` を追加すると、commit を作成する
-      Given text-rules に、`text-rules-api-lint-text.feature` が追加されている
-      When 開発者が、`text-rules-api-lint-text.feature` を commit する
+    Scenario: text-rules に `text-rules-library-lint-text.feature` を追加すると、commit を作成する
+      Given text-rules に、`text-rules-library-lint-text.feature` が追加されている
+      When 開発者が、`text-rules-library-lint-text.feature` を commit する
       Then commit が作成される
       And 違反が 1 件も表示されない
 

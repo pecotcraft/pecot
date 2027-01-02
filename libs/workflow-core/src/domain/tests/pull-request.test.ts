@@ -29,7 +29,7 @@ import { createRepositoryReference } from '../repository-resolver.js'
 import type { BaseReading } from '../state.js'
 import type { RestackDecision } from '../restack.js'
 
-testFeature('WORKFLOW_CORE-API-ISSUE_REFERENCE')
+testFeature('WORKFLOW_CORE-LIBRARY-EXTRACT_CLOSING_ISSUE_NUMBERS')
 
 describe('extractClosingIssueNumbers', () => {
   it.each([

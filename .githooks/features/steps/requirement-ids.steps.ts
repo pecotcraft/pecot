@@ -128,7 +128,7 @@ Then(/^`[\w-]+\.feature` のパスの行に、正しい形の `([\w-]+)-<適用�
 })
 
 Then(literal('`ci-yml-release.feature` のパスの行に、使用できる種類の一覧が表示される'), function (this: HookWorld) {
-  shownAtLines(this, [1], '.feature name has an unknown scope \'yml\'; use one of skill, mcp, workflow, action, hook, command, screen, function, api, all')
+  shownAtLines(this, [1], '.feature name has an unknown scope \'yml\'; use one of skill, mcp, workflow, action, hook, command, screen, function, library, all')
 })
 
 // 最後の要件に、削除済みの番号を付与しているか、識別子を付与していないかで、表示する文が異なる

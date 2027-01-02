@@ -24,7 +24,7 @@ import {
   truthyNodes,
 } from '../payload.js'
 
-testFeature('WORKFLOW_CORE-API-COMMON')
+testFeature('WORKFLOW_CORE-LIBRARY-GITHUB_CLIENT')
 
 describe('asObject / asArray', () => {
   it('オブジェクトはそのまま、それ以外は空のオブジェクト（as_dict）', async () => {

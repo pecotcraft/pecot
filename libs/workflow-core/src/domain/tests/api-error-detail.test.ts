@@ -8,7 +8,7 @@ import { givenStepSync, thenStepSync, whenStepSync } from '../../../tests/_helpe
 
 import { describeApiError } from '../api-error-detail.js'
 
-testFeature('WORKFLOW_CORE-API-COMMON')
+testFeature('WORKFLOW_CORE-LIBRARY-GITHUB_CLIENT')
 
 describe('describeApiError', () => {
   it('レスポンスの本文が存在しない場合は、message をそのまま返す', async () => {

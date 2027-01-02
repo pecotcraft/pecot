@@ -17,7 +17,7 @@ const BEHAVIOR_ID = 'PW-PR-WAIT-01'
 const ISSUE_CHECK = 'PW-MCP-ISSUE_CHECK'
 const PR_CHECK = 'PW-MCP-PR_CHECK'
 const RELEASE = 'CI-WORKFLOW-RELEASE'
-const LINT_TEXT = 'TEXT_RULES-API-LINT_TEXT'
+const LINT_TEXT = 'TEXT_RULES-LIBRARY-LINT_TEXT'
 const SANDBOX_CHECK = 'DEV_SKILLS-SKILL-SANDBOX_CHECK'
 const COMMON = '共通'
 const BY_FEATURE = '機能別'
@@ -304,8 +304,8 @@ Then(literal('pecot-tools の下に、そのテストの結果が表示されな
   expectNode(this, [], { groups: ['ci'] })
 })
 
-Then(literal('シナリオの結果が、text-rules の「機能別」の「API」にある `TEXT_RULES-API-LINT_TEXT` の下に表示される'), function (this: CiWorld) {
-  expectNode(this, ['text-rules', BY_FEATURE, 'API', LINT_TEXT, CUSTOMER_TESTS, `${LINT_TEXT}-001`, `${LINT_TEXT}-001-001`], { tests: ['text-rules のシナリオ'] })
+Then(literal('シナリオの結果が、text-rules の「機能別」の「ライブラリ」にある `TEXT_RULES-LIBRARY-LINT_TEXT` の下に表示される'), function (this: CiWorld) {
+  expectNode(this, ['text-rules', BY_FEATURE, 'ライブラリ', LINT_TEXT, CUSTOMER_TESTS, `${LINT_TEXT}-001`, `${LINT_TEXT}-001-001`], { tests: ['text-rules のシナリオ'] })
 })
 
 Then(literal('pecot-visual の下に、そのシナリオの結果が表示されない'), function (this: CiWorld) {

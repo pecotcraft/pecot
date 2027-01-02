@@ -76,7 +76,7 @@ export interface FeatureDescription {
 
 export interface Requirements {
   readonly requirements: readonly Requirement[]
-  // 説明文のある Feature のうち、名前がサイトのページの主題と一致するもの
+  // 説明文のある Feature のうち、名前がサイトのページの主題と一致するものと、project に配置したもの
   readonly features: readonly FeatureDescription[]
   // 識別子の重複と、載せるページの決まらない Feature の名前。1 件 1 行の `<ファイル>:<行>: ...`
   readonly problems: readonly string[]
@@ -146,15 +146,21 @@ export function descriptionOf(document: DocumentLike): string {
   return text.split(/\n{2,}/u).map(paragraph => paragraph.replaceAll(ENGLISH_BREAK, ' ').replaceAll('\n', '')).join('\n\n')
 }
 
+// 説明文を表示するページの主題。どのページの名前でもない Feature は、project のページの Feature の名前の見出しの下に表示する
+function describedSubject({ path, document }: FeatureFile, subjects: readonly Subject[]): FeatureDescription['subject'] | undefined {
+  const name = document.feature?.name ?? ''
+  const matched = subjects.find(candidate => candidate.kind !== 'project' && candidate.name === name)
+  if (matched !== undefined) return { kind: matched.kind, product: matched.product, name }
+  const owner = ownerOf(path, subjects)
+  return owner?.kind === 'project' ? { kind: 'project', product: owner.product, name } : undefined
+}
+
 function describedFeatures(files: readonly FeatureFile[], subjects: readonly Subject[]): FeatureDescription[] {
-  const features: FeatureDescription[] = []
-  for (const { document } of files) {
-    const description = descriptionOf(document)
-    const subject = subjects.find(candidate => candidate.kind !== 'project' && candidate.name === document.feature?.name)
-    if (description === '' || subject === undefined) continue
-    features.push({ name: subject.name, description, subject: { kind: subject.kind, product: subject.product, name: subject.name } })
-  }
-  return features
+  return files.flatMap((file) => {
+    const description = descriptionOf(file.document)
+    const subject = describedSubject(file, subjects)
+    return description === '' || subject === undefined ? [] : { name: subject.name, description, subject }
+  })
 }
 
 // 識別子の付与された Rule を集め、Feature の名前と `.feature` の場所から、載せるページの主題を決める
