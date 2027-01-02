@@ -7,8 +7,8 @@ import { Given, Then, When } from '@cucumber/cucumber'
 
 import { abortRebase, conflictedFiles, continueRebase, isRebaseInProgress, rebaseOnto } from '../../src/infra/git.js'
 import { currentBranch, git, sha, subjects } from './git.js'
-import { addLowerCommit, createStack, editSameLine, MISSING_BRANCH, rebaseUpper, snapshot, squashLowerIntoMain, stopWithConflict } from './stack.js'
-import { resultOf, runTool } from './tool.js'
+import { addLowerCommit, createStack, editSameLine, MISSING_BRANCH, rebaseUpper, replaceUpperWithPartialClone, snapshot, squashLowerIntoMain, stopWithConflict } from './stack.js'
+import { elapsedOf, resultOf, runTool } from './tool.js'
 import { literal } from './world.js'
 import type { CoreWorld } from './world.js'
 
@@ -72,6 +72,20 @@ Given(literal('スタックし直す先のブランチが存在しない'), func
   assert.equal(git(createStack(this).upper, ['branch', '--all', '--list', `*${MISSING_BRANCH}`]), '')
 })
 
+Given(literal('リポジトリが、ファイルの中身を省いて clone されている'), function (this: CoreWorld) {
+  replaceUpperWithPartialClone(this)
+  assert.equal(git(this.stack.upper, ['config', 'remote.origin.partialclonefilter']).trim(), 'blob:none')
+})
+
+Given(literal('スタックし直しに必要なファイルの中身が、リポジトリに無い'), function (this: CoreWorld) {
+  const objects = git(this.stack.upper, ['rev-list', '--objects', '--missing=print', 'upper..lower']).split('\n')
+  assert.equal(objects.filter(line => line.startsWith('?')).length, 1)
+})
+
+When(literal('ツールが、子のブランチを親のブランチの新しい先頭にスタックし直す'), async function (this: CoreWorld) {
+  await runTool(this, () => rebaseOnto(this.stack.upper, 'lower', this.stack.recordedBase))
+})
+
 When(literal('ツールが、子ブランチを親ブランチにスタックし直す'), async function (this: CoreWorld) {
   await runTool(this, () => rebaseOnto(this.stack.upper, 'lower', this.stack.recordedBase))
 })
@@ -88,6 +102,11 @@ When(literal('ツールが、スタックし直しを中止する'), async funct
   await runTool(this, () => {
     abortRebase(this.stack.upper)
   })
+})
+
+Then(literal('入力を待たずに、スタックし直しが停止する'), function (this: CoreWorld) {
+  assert.ok(isRebaseInProgress(this.stack.upper))
+  assert.ok(elapsedOf(this) < 5000, `${String(elapsedOf(this))} ms`)
 })
 
 Then(literal('スタックし直しが完了する'), function (this: CoreWorld) {

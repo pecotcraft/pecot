@@ -32,7 +32,7 @@ feature-files.md の「変更するものの種類ごとのシナリオとテス
   - タグは `@component`・`@component-integration`・`@system`・`@system-integration` のどれか
   - 定義と選び方は feature-files.md の「シナリオのテスト」にある。このリポだけの決まりは `.claude/rules/test-levels.md` にある
 - 同時に実行できない `@github` の Scenario には、次のタグを付与する。判定は `tools/scenario-runs/src/domain/parallel-assign.ts` にある
-  - `@sandbox-exclusive`: テスト環境の設定やファイル全体を読む、リポに鍵を登録する、または main の `pecot-board-sync.yml` の実行を待つ Scenario
+  - `@sandbox-exclusive`: テスト環境の設定・ファイル全体・Issue の一覧を読む Scenario。リポに鍵を登録する Scenario と、main の `pecot-board-sync.yml` の実行を待つ Scenario にも付与する
   - `@sandbox-main-<ワークフロー>`: テスト環境のリポの main に、そのワークフローのファイルをコミットする Scenario。`<ワークフロー>` は、拡張子を除いたファイル名
 - step は Given・When・Then の順に書く。Then は 1 つ以上書き、Given と When は省略できる（[Example](https://cucumber.io/docs/gherkin/reference/)）
 - `And`・`But`・`*` は、直前の step と同じ種類に数える。同じ種類の step を列挙するときは `*` を使用できる。Scenario の先頭の step には、Given・When・Then のどれかを書く

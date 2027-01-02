@@ -81,7 +81,7 @@ setWorldConstructor(CoreWorld)
 Before(function (this: CoreWorld) {
   this.savedEnvironment = { ...process.env }
   for (const name of Object.keys(process.env)) {
-    if (name === 'CLAUDE_PROJECT_DIR' || name.startsWith('GIT_')) Reflect.deleteProperty(process.env, name)
+    if (name === 'CLAUDE_PROJECT_DIR' || name.startsWith('GIT_') || name.startsWith('GCM_')) Reflect.deleteProperty(process.env, name)
   }
   Object.assign(process.env, {
     GIT_CONFIG_GLOBAL: '/dev/null',

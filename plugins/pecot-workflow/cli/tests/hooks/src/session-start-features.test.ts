@@ -51,7 +51,7 @@ const GIT_SYNC_ENV_STUB = [
   'case "$*" in',
   '    "diff --quiet" | "diff --staged --quiet") exit 0 ;;',
   '    "branch --show-current") echo main ;;',
-  '    pull) printf \'%s\\n\' "$GIT_SSH_COMMAND" > "$FAKE_PULL_ENV_LOG"; exit 0 ;;',
+  '    pull) printf \'%s\\n\' "$GIT_SSH_COMMAND" "$GCM_INTERACTIVE" "$WSLENV" > "$FAKE_PULL_ENV_LOG"; exit 0 ;;',
   '    *) exit 0 ;;',
   'esac',
   '',
@@ -202,7 +202,29 @@ describe('session-start のロジックスクリプト', () => {
       const result = whenStepSync('git-sync.sh を動かす', () => runWithPath(hookCase, stubDirectory, environment))
       thenStepSync('pull の GIT_SSH_COMMAND が期待どおりになっている', () => {
         expect(result.exitCode).toBe(0)
-        expect(readOutput(log).trim()).toBe(row.expected)
+        expect(readOutput(log).split('\n', 1)).toEqual([row.expected])
+      })
+    })
+
+    it.for([
+      { label: 'WSLENV が未設定', preset: undefined, expected: 'GCM_INTERACTIVE' },
+      { label: 'WSLENV が設定済み', preset: 'SSH_KEY/p:EDITOR', expected: 'SSH_KEY/p:EDITOR:GCM_INTERACTIVE' },
+    ])('$label のとき、pull は Git Credential Manager の入力を止め、WSLENV の既存の値を残す', async (row) => {
+      await explains(`\`git-sync.sh\` のテストです。「${row.label}」の場合に、\`git pull\` が受け取る \`WSLENV\` が \`${row.expected}\` になることを確認します。WSL は、この名前の環境変数だけを Windows 版の Git Credential Manager に渡します。`)
+      const { hookCase, stubDirectory, log, environment } = givenStepSync('git-sync を有効にした設定のファイルと環境変数を記録する git の stub がある', () => {
+        const hookCase = createHookCase()
+        const stubDirectory = makeStubDirectory(hookCase)
+        makeGitStub(stubDirectory, GIT_SYNC_ENV_STUB)
+        hooksConfig(hookCase).write({ 'git-sync': true })
+        const log = path.join(hookCase.temporaryPath, 'pull-env.log')
+        const environment = gitSyncEnvironment(hookCase, { FAKE_PULL_ENV_LOG: log })
+        hookCase.setEnv('WSLENV', row.preset)
+        return { hookCase, stubDirectory, log, environment }
+      })
+      const result = whenStepSync('git-sync.sh を動かす', () => runWithPath(hookCase, stubDirectory, environment))
+      thenStepSync('pull の GCM_INTERACTIVE が false で、WSLENV が期待どおりになっている', () => {
+        expect(result.exitCode).toBe(0)
+        expect(readOutput(log).trim().split('\n').slice(1)).toEqual(['false', row.expected])
       })
     })
 

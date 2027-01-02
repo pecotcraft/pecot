@@ -16,7 +16,7 @@ import { isSameRepository } from '@pecot/workflow-core/domain/repository-resolve
 import type { RepositoryReference } from '@pecot/workflow-core/domain/repository-resolver.js'
 import { PR_RESTACK_PATH } from '@pecot/workflow-core/domain/tool-hints/pr-restack.js'
 import { FLAG_PECOT_BASE, FLAG_PECOT_SESSION_TITLE } from '@pecot/workflow-core/domain/state.js'
-import { GIT_TIMED_OUT, gitCurrentBranch, GitCommandError, gitRemoteUrl, NON_INTERACTIVE_GIT, primaryRemoteName, REMOTE_TIMEOUT_MILLISECONDS, runGit, runGitAsync } from '@pecot/workflow-core/infra/git.js'
+import { GIT_TIMED_OUT, gitCurrentBranch, GitCommandError, gitRemoteUrl, primaryRemoteName, REMOTE_TIMEOUT_MILLISECONDS, runGit, runGitAsync } from '@pecot/workflow-core/infra/git.js'
 import { isFileNotFound } from '@pecot/workflow-core/infra/os-error.js'
 import { readSessionTitleNumber, removeFlag } from '../infra/state-store.js'
 import { claudeWorktreeBranch, isWorktreeEnvironment } from '../infra/claude-worktree.js'
@@ -121,12 +121,12 @@ function resolveCheckoutTarget(cwd: string, config: Readonly<ProjectConfig>, loc
   }
 }
 
-// isRemote の git（pull）は、認証の入力を待たず、取り消しと時間切れで止める
+// isRemote の git（pull）は、取り消しと時間切れで止める
 async function didRunLocalStep(context: Readonly<FinishContext>, operation: Operation, cwd: string, arguments_: readonly string[], failure: string, isRemote = false): Promise<boolean> {
   const { out } = context
   try {
     if (isRemote) {
-      const result = await runGitAsync(arguments_, { cwd, check: true, env: NON_INTERACTIVE_GIT, timeoutMilliseconds: REMOTE_TIMEOUT_MILLISECONDS, signal: out.signal })
+      const result = await runGitAsync(arguments_, { cwd, check: true, timeoutMilliseconds: REMOTE_TIMEOUT_MILLISECONDS, signal: out.signal })
       if (result.exitCode === GIT_TIMED_OUT) {
         out.warning(`${failure} failed: timed out after ${String(REMOTE_TIMEOUT_MILLISECONDS / 1000)} seconds`)
         return false

@@ -26,6 +26,9 @@ tools/ci/tests/test_nx_task_cache.py
 tools/ci/tests/test_ruleset_main.py
 tools/ci/src/board-sync/handler.mjs
 tools/ci/templates/board-sync/template.yaml
+tools/ci/bin/update-board-sync.sh
+tools/ci/bin/notify-board-sync-deploy.sh
+.github/workflows/deploy-board-sync.yml
 .github/rulesets/main.json
 .github/workflows/ci.yml
 .github/workflows/dependabot-commit.yml

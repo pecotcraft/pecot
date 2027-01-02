@@ -2,6 +2,7 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
   App の webhook と Scheduler のメッセージを SQS のキューから 1 件ずつ受け、4 つの workflow を起こす Lambda（#175）
 
+# 既定値のあるパラメータには、値を変更してもスタックの前回の値が使用される。環境ごとに異なる値だけをパラメータにする。
 Parameters:
   SecurityAlertsAppClientId:
     Type: String
@@ -24,41 +25,6 @@ Parameters:
   GitHubRepositoryId:
     Type: String
     Description: pecot の repository id
-  GitHubRepository:
-    Type: String
-    Default: pecotcraft/pecot
-  DispatchRef:
-    Type: String
-    Default: main
-  SecurityAlertsWorkflowFile:
-    Type: String
-    Default: security-alerts.yml
-  DependabotPrsWorkflowFile:
-    Type: String
-    Default: dependabot-prs.yml
-  BoardSyncWorkflowFile:
-    Type: String
-    Default: pecot-board-sync.yml
-    Description: Scheduler だけが起こす。dispatch には scheduler の App を使う
-  IssueSurfaceWorkflowFile:
-    Type: String
-    Default: issue-surface-drift.yml
-    Description: Scheduler だけが起こす。dispatch には scheduler の App を使う
-  SecurityAlertsSsmPrivateKeyName:
-    Type: String
-    Default: /pecot/board-sync/security-alerts/app-private-key
-  SecurityAlertsSsmWebhookSecretName:
-    Type: String
-    Default: /pecot/board-sync/security-alerts/webhook-secret
-  SchedulerSsmPrivateKeyName:
-    Type: String
-    Default: /pecot/board-sync/scheduler/app-private-key
-  DependabotPrsSsmPrivateKeyName:
-    Type: String
-    Default: /pecot/board-sync/dependabot-prs/app-private-key
-  DependabotPrsSsmWebhookSecretName:
-    Type: String
-    Default: /pecot/board-sync/dependabot-prs/webhook-secret
   ConfigVersion:
     Type: String
     Default: "1"
@@ -110,11 +76,11 @@ Resources:
               - Effect: Allow
                 Action: ssm:GetParameters
                 Resource:
-                  - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SecurityAlertsSsmPrivateKeyName}
-                  - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SecurityAlertsSsmWebhookSecretName}
-                  - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SchedulerSsmPrivateKeyName}
-                  - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${DependabotPrsSsmPrivateKeyName}
-                  - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${DependabotPrsSsmWebhookSecretName}
+                  - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/pecot/board-sync/security-alerts/app-private-key
+                  - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/pecot/board-sync/security-alerts/webhook-secret
+                  - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/pecot/board-sync/scheduler/app-private-key
+                  - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/pecot/board-sync/dependabot-prs/app-private-key
+                  - Fn::Sub: arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/pecot/board-sync/dependabot-prs/webhook-secret
               - Effect: Allow
                 Action:
                   - sqs:SendMessage
@@ -146,10 +112,8 @@ Resources:
         Variables:
           GITHUB_REPOSITORY_ID:
             Ref: GitHubRepositoryId
-          GITHUB_REPOSITORY:
-            Ref: GitHubRepository
-          DISPATCH_REF:
-            Ref: DispatchRef
+          GITHUB_REPOSITORY: pecotcraft/pecot
+          DISPATCH_REF: main
           CONFIG_VERSION:
             Ref: ConfigVersion
           PECOT_BOARD_SYNC_QUEUE_URL:
@@ -158,36 +122,25 @@ Resources:
             Ref: SecurityAlertsAppClientId
           PECOT_SECURITY_ALERTS_APP_INSTALLATION_ID:
             Ref: SecurityAlertsAppInstallationId
-          PECOT_SECURITY_ALERTS_WORKFLOW_FILE:
-            Ref: SecurityAlertsWorkflowFile
-          PECOT_SECURITY_ALERTS_SSM_PRIVATE_KEY_NAME:
-            Ref: SecurityAlertsSsmPrivateKeyName
-          PECOT_SECURITY_ALERTS_SSM_WEBHOOK_SECRET_NAME:
-            Ref: SecurityAlertsSsmWebhookSecretName
+          PECOT_SECURITY_ALERTS_WORKFLOW_FILE: security-alerts.yml
+          PECOT_SECURITY_ALERTS_SSM_PRIVATE_KEY_NAME: /pecot/board-sync/security-alerts/app-private-key
+          PECOT_SECURITY_ALERTS_SSM_WEBHOOK_SECRET_NAME: /pecot/board-sync/security-alerts/webhook-secret
           PECOT_SCHEDULER_APP_CLIENT_ID:
             Ref: SchedulerAppClientId
           PECOT_SCHEDULER_APP_INSTALLATION_ID:
             Ref: SchedulerAppInstallationId
-          PECOT_SCHEDULER_SSM_PRIVATE_KEY_NAME:
-            Ref: SchedulerSsmPrivateKeyName
+          PECOT_SCHEDULER_SSM_PRIVATE_KEY_NAME: /pecot/board-sync/scheduler/app-private-key
           PECOT_DEPENDABOT_PRS_APP_CLIENT_ID:
             Ref: DependabotPrsAppClientId
           PECOT_DEPENDABOT_PRS_APP_INSTALLATION_ID:
             Ref: DependabotPrsAppInstallationId
-          PECOT_DEPENDABOT_PRS_WORKFLOW_FILE:
-            Ref: DependabotPrsWorkflowFile
-          PECOT_DEPENDABOT_PRS_SSM_PRIVATE_KEY_NAME:
-            Ref: DependabotPrsSsmPrivateKeyName
-          PECOT_DEPENDABOT_PRS_SSM_WEBHOOK_SECRET_NAME:
-            Ref: DependabotPrsSsmWebhookSecretName
-          PECOT_BOARD_SYNC_WORKFLOW_FILE:
-            Ref: BoardSyncWorkflowFile
-          PECOT_ISSUE_SURFACE_DRIFT_WORKFLOW_FILE:
-            Ref: IssueSurfaceWorkflowFile
-      # 仮のコード。deploy-board-sync.sh が直後にデプロイパッケージへ差し替える前提で、これ自体は呼ばれない。
-      Code:
-        ZipFile: |
-          exports.handler = async () => ({ statusCode: 200, body: "placeholder" });
+          PECOT_DEPENDABOT_PRS_WORKFLOW_FILE: dependabot-prs.yml
+          PECOT_DEPENDABOT_PRS_SSM_PRIVATE_KEY_NAME: /pecot/board-sync/dependabot-prs/app-private-key
+          PECOT_DEPENDABOT_PRS_SSM_WEBHOOK_SECRET_NAME: /pecot/board-sync/dependabot-prs/webhook-secret
+          PECOT_BOARD_SYNC_WORKFLOW_FILE: pecot-board-sync.yml
+          PECOT_ISSUE_SURFACE_DRIFT_WORKFLOW_FILE: issue-surface-drift.yml
+      # update-board-sync.sh が、デプロイパッケージを S3 に保存し、保存先に置き換える。
+      Code: function.zip
 
   EventSourceMapping:
     Type: AWS::Lambda::EventSourceMapping

@@ -100,7 +100,8 @@ function lambda(world: CiWorld): Lambda {
   return lambdas.get(world) ?? createLambda(world, new QueueDouble())
 }
 
-Before({ tags: '@aws', name: 'テスト用の AWS のアカウントに SQS のキューを作成する' }, async function (this: CiWorld) {
+Before({ tags: '@aws', name: 'テスト用の AWS のアカウントに SQS のキューを作成する' }, async function (this: CiWorld, { pickle }) {
+  if (!pickle.uri.endsWith('/ci-function-board-sync.feature')) return
   createLambda(this, await AwsQueue.create())
 })
 

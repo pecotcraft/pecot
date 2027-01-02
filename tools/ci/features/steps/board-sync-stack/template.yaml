@@ -1,0 +1,26 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: update-board-sync.sh のシステム統合テストが、Scenario ごとに作成する Lambda 関数
+
+Parameters:
+  ConfigVersion:
+    Type: String
+    Default: "1"
+
+Resources:
+  Function:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName:
+        Ref: AWS::StackName
+      Runtime: nodejs24.x
+      Architectures:
+        - arm64
+      Handler: handler.handler
+      Timeout: 90
+      Role:
+        Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:role/pecot-ci-aws-reader-deploy-function
+      Environment:
+        Variables:
+          CONFIG_VERSION:
+            Ref: ConfigVersion
+      Code: function.zip

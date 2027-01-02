@@ -1,0 +1,91 @@
+# ボードを同期する Lambda の変更を、main へのマージの後に本番へ反映する。variable の PECOT_BOARD_SYNC_DEPLOY_* の 2 つを登録するまで動作しない。
+name: deploy-board-sync
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/ci/src/board-sync/**
+      - tools/ci/templates/board-sync/template.yaml
+      - tools/ci/bin/package-board-sync.sh
+      - tools/ci/bin/update-board-sync.sh
+      - tools/ci/package.json
+      - pnpm-lock.yaml
+      - .github/workflows/deploy-board-sync.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-board-sync
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.repository == 'pecotcraft/pecot' && github.ref == 'refs/heads/main' &&
+      vars.PECOT_BOARD_SYNC_DEPLOY_ROLE_ARN != '' && vars.PECOT_BOARD_SYNC_DEPLOY_ASSIGNEE != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: board-sync-deploy
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # 古い実行を再実行しても、main の最新の内容を反映する。
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.24.0"
+
+      # pnpm の版は package.json の packageManager が決める。
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts --filter @pecot/ci-src
+
+      - name: Build deployment package
+        run: tools/ci/bin/package-board-sync.sh "$RUNNER_TEMP/function.zip"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.PECOT_BOARD_SYNC_DEPLOY_ROLE_ARN }}
+          aws-region: ap-southeast-2
+
+      - name: Update stack
+        run: tools/ci/bin/update-board-sync.sh --package "$RUNNER_TEMP/function.zip"
+
+  notify:
+    needs: deploy
+    if: always() && needs.deploy.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up gh
+        run: echo "$GITHUB_WORKSPACE/tools/ci/src/gh" >> "$GITHUB_PATH"
+
+      - name: Notify result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ASSIGNEE: ${{ vars.PECOT_BOARD_SYNC_DEPLOY_ASSIGNEE }}
+        run: tools/ci/bin/notify-board-sync-deploy.sh

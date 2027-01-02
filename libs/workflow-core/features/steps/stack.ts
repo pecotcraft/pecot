@@ -53,6 +53,21 @@ export function createStack(world: CoreWorld): Stack {
   return world.currentStack
 }
 
+/**
+子ブランチのリポジトリを、ファイルの中身を省いた clone に替える。親ブランチの新しいコミットのファイルの中身は、remote だけにある
+*/
+export function replaceUpperWithPartialClone(world: CoreWorld): void {
+  const stack = createStack(world)
+  addLowerCommit(stack)
+  git(stack.lower, ['push', '-q', 'origin', 'lower'])
+  git(stack.origin, ['config', 'uploadpack.allowFilter', 'true'])
+  git(stack.origin, ['config', 'uploadpack.allowAnySHA1InWant', 'true'])
+  const upper = path.join(world.temporaryDirectory(), 'partial')
+  git(path.dirname(upper), ['clone', '-q', '--filter=blob:none', '--branch', 'upper', `file://${stack.origin}`, upper])
+  git(upper, ['branch', '-q', 'lower', 'origin/lower'])
+  world.currentStack = { ...stack, upper }
+}
+
 export function addLowerCommit(stack: Stack): void {
   commitFile(stack.lower, 'lower2.txt', 'l2\n', 'L2')
 }

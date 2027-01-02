@@ -118,7 +118,7 @@ Feature: MCP の共通ルール
         And 取り消しの後、その呼び出しの進捗の通知は届かない
 
   @PV-MCP-COMMON-007
-  Rule: pecot-visual のツールは、もし git に設定された認証の情報でテーマのリポジトリに接続できないなら、端末と askpass での入力を要求せずに、エラーを返す
+  Rule: pecot-visual のツールは、もし git の認証情報でテーマかその依存を取得できないなら、端末・askpass・Git Credential Manager での入力を要求せずにエラーを返す
 
     @system-integration @PV-MCP-COMMON-007-001
     Scenario: 環境変数 `GIT_ASKPASS` に、入力を要求するプログラムがあると、入力を要求せずに、認証の失敗のエラーを返す
@@ -137,3 +137,32 @@ Feature: MCP の共通ルール
       When エージェントが、タグ v1.0.0 のテーマで Slidev のプロジェクトを作成する
       Then パスフレーズの入力が、利用者に要求されない
       And テーマのリポジトリの認証に失敗したことを伝えるエラーになる
+
+    @component-integration @PV-MCP-COMMON-007-003
+    Scenario: Git Credential Manager にテーマのリポジトリの認証の情報が保存されていないと、認証の画面を表示せずに、認証の失敗のエラーを返す
+      Given テーマのリポジトリが、ユーザー名とパスワードを要求する
+      And git に、認証の情報を取得する方法として Git Credential Manager が設定されている
+      And Git Credential Manager に、テーマのリポジトリの認証の情報が保存されていない
+      When エージェントが、タグ v1.0.0 のテーマで Slidev のプロジェクトを作成する
+      Then Git Credential Manager の認証の画面が表示されない
+      And テーマのリポジトリの認証に失敗したことを伝えるエラーになる
+
+    @component-integration @PV-MCP-COMMON-007-004
+    Scenario: Git Credential Manager にテーマの依存のリポジトリの認証の情報が保存されていないと、認証の画面を表示せずに、依存をインストールできないことを伝えるエラーを返す
+      Given タグ v1.0.0 のテーマに、ユーザー名とパスワードを要求する git のリポジトリへの依存がある
+      And git に、認証の情報を取得する方法として Git Credential Manager が設定されている
+      And Git Credential Manager に、依存のリポジトリの認証の情報が保存されていない
+      When エージェントが、タグ v1.0.0 のテーマで Slidev のプロジェクトを作成する
+      Then Git Credential Manager の認証の画面が表示されない
+      And テーマの依存をインストールできないことを伝えるエラーになる
+      And 依存のリポジトリの認証に失敗したことが、理由として返る
+      And git の認証情報の設定が案内される
+
+    @system-integration @PV-MCP-COMMON-007-005
+    Scenario: 環境変数 `GIT_ASKPASS` に、テーマの依存のリポジトリの認証の情報を自動で返すプログラムだけがあると、依存をインストールできないことを伝えるエラーを返す
+      Given タグ v1.0.0 のテーマに、ユーザー名とパスワードを要求する git のリポジトリへの依存がある
+      And 環境変数 `GIT_ASKPASS` に、正しいユーザー名とパスワードを自動で返すプログラムが設定されている
+      And git に、認証の情報を取得するほかの方法が設定されていない
+      When エージェントが、タグ v1.0.0 のテーマで Slidev のプロジェクトを作成する
+      Then テーマの依存をインストールできないことを伝えるエラーになる
+      And git の認証情報の設定が案内される

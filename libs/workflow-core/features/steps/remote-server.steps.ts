@@ -1,17 +1,19 @@
 import assert from 'node:assert/strict'
-import { Buffer } from 'node:buffer'
-import { execFile } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { createServer as createHttpServer } from 'node:http'
-import { createServer as createTcpServer } from 'node:net'
+import { createServer } from 'node:net'
 import type { Server, Socket } from 'node:net'
 import path from 'node:path'
 import process from 'node:process'
+import { createInterface } from 'node:readline'
 import { promisify } from 'node:util'
 
 import { After, Given, Then } from '@cucumber/cucumber'
 import { z } from 'zod'
 
+import { assertNoCredentialPrompt, assertNoStoredCredential, placeCredentialManager } from '../../../../tools/scenario-runs/src/cucumber/doubles/git-credential-manager.js'
+import type { CredentialManagerDouble } from '../../../../tools/scenario-runs/src/cucumber/doubles/git-credential-manager.js'
 import { createRepository, git, sha } from './git.js'
 import { portOf } from './github.js'
 import { addLowerCommit, createStack } from './stack.js'
@@ -21,11 +23,13 @@ import type { CoreWorld } from './world.js'
 
 const USERNAME = 'octocat'
 const PASSWORD = 'correct-password'
-const AUTHORIZATION = `Basic ${Buffer.from(`${USERNAME}:${PASSWORD}`).toString('base64')}`
+const REMOTE_DOUBLE = path.resolve(import.meta.dirname, '../../../../tools/scenario-runs/src/cucumber/doubles/credential-remote.mjs')
 
 const servers = new Set<Server>()
 const sockets = new Set<Socket>()
+const remotes = new Set<ChildProcess>()
 const promptLogs = new WeakMap<CoreWorld, string>()
+const credentialManagers = new WeakMap<CoreWorld, CredentialManagerDouble>()
 
 async function listen(server: Server): Promise<string> {
   servers.add(server)
@@ -36,6 +40,15 @@ async function listen(server: Server): Promise<string> {
     server.listen(0, '127.0.0.1', resolve)
   })
   return `http://127.0.0.1:${String(portOf(server))}/repo.git`
+}
+
+// スタックし直しは、終了まで Node.js のイベントを処理しないので、remote は別のプロセスで応答する
+async function startRemote(): Promise<string> {
+  const child = spawn(process.execPath, [REMOTE_DOUBLE, USERNAME, PASSWORD], { stdio: ['ignore', 'pipe', 'inherit'] })
+  remotes.add(child)
+  const { value, done } = await createInterface({ input: child.stdout })[Symbol.asyncIterator]().next()
+  if (done === true) throw new Error('remote のテストダブルが、URL を出力せずに終了した')
+  return `${value}/repo.git`
 }
 
 function repositoryWithOrigin(world: CoreWorld, url: string): void {
@@ -64,6 +77,8 @@ function stderrOf(world: CoreWorld): string {
 }
 
 After(async () => {
+  for (const child of remotes) child.kill()
+  remotes.clear()
   // 応答しないサーバは、接続を切断しないと close が完了しない
   for (const socket of sockets) socket.destroy()
   sockets.clear()
@@ -88,12 +103,9 @@ Given(literal('remote の親ブランチに、手元に無いコミットが 1 �
 })
 
 Given(literal('remote が、ユーザー名とパスワードを要求する'), async function (this: CoreWorld) {
-  // 正しい認証の情報を受信すると、ブランチの無いリポジトリとして応答し、fetch が成功する
-  const server = createHttpServer((request, response) => {
-    if (request.headers.authorization === AUTHORIZATION) response.writeHead(200, { 'content-type': 'text/plain' }).end()
-    else response.writeHead(401, { 'www-authenticate': 'Basic realm="git"' }).end()
-  })
-  repositoryWithOrigin(this, await listen(server))
+  const url = await startRemote()
+  if (this.currentStack === undefined) repositoryWithOrigin(this, url)
+  else git(this.stack.upper, ['remote', 'set-url', 'origin', url])
 })
 
 Given(literal('git に、認証の情報を取得する方法が設定されていない'), function (this: CoreWorld) {
@@ -113,8 +125,9 @@ Given(literal('git の設定 `core.askPass` に、認証の情報の入力を要
 Given(literal('環境変数 `GIT_ASKPASS` に、正しいユーザー名とパスワードを自動で返すプログラムが設定されている'), async function (this: CoreWorld) {
   const program = writeProgram(path.join(this.temporaryDirectory(), 'answering-askpass'), `case "$1" in Username*) echo '${USERNAME}' ;; *) echo '${PASSWORD}' ;; esac`)
   Object.assign(process.env, { GIT_ASKPASS: program })
-  // 返す認証の情報が正しくなければ、askpass を起動しても fetch が失敗し、製品の動作を区別できない
-  await promisify(execFile)('git', ['ls-remote', git(this.workingDirectory, ['remote', 'get-url', 'origin']).trim()])
+  // 返す認証の情報が正しくなければ、askpass を起動しても fetch が失敗し、製品の動作を区別できない。
+  // 空の credential.helper で、テストを実行する開発者の credential helper を無効にする。無効にしないと、helper が画面を表示するか、テスト用の認証の情報を保存する
+  await promisify(execFile)('git', ['-c', 'credential.helper=', 'ls-remote', git(this.workingDirectory, ['remote', 'get-url', 'origin']).trim()])
 })
 
 Given(literal('git に、認証の情報を取得するほかの方法が設定されていない'), function (this: CoreWorld) {
@@ -122,8 +135,24 @@ Given(literal('git に、認証の情報を取得するほかの方法が設定�
   assert.deepEqual(names.filter(name => name.startsWith('credential.')), [])
 })
 
+function credentialManagerOf(world: CoreWorld): CredentialManagerDouble {
+  const found = credentialManagers.get(world)
+  if (found === undefined) throw new Error('Git Credential Manager を設定する Given の step が実行されていない')
+  return found
+}
+
+Given(literal('git に、認証の情報を取得する方法として Git Credential Manager が設定されている'), function (this: CoreWorld) {
+  const double = placeCredentialManager(path.join(this.temporaryDirectory(), 'credential-manager'))
+  credentialManagers.set(this, double)
+  git(this.workingDirectory, ['config', 'credential.helper', double.program])
+})
+
+Given(literal('Git Credential Manager に、remote の認証の情報が保存されていない'), function (this: CoreWorld) {
+  assertNoStoredCredential(credentialManagerOf(this), git(this.workingDirectory, ['remote', 'get-url', 'origin']).trim())
+})
+
 Given(literal('remote が、接続を受け付けた後に応答しない'), async function (this: CoreWorld) {
-  repositoryWithOrigin(this, await listen(createTcpServer()))
+  repositoryWithOrigin(this, await listen(createServer()))
 })
 
 Then(literal('追加されたコミットの SHA が返る'), function (this: CoreWorld) {
@@ -143,6 +172,10 @@ Then(literal('認証の情報の入力が、利用者に要求されない'), fu
   const log = promptLogs.get(this)
   assert.ok(log !== undefined, '入力を要求するプログラムを設定する Given の step が実行されていない')
   assert.equal(existsSync(log) ? readFileSync(log, 'utf8') : '', '')
+})
+
+Then(literal('Git Credential Manager の認証の画面が表示されない'), function (this: CoreWorld) {
+  assertNoCredentialPrompt(credentialManagerOf(this))
 })
 
 Then(literal('git のエラーメッセージに、remote の名前が含まれる'), function (this: CoreWorld) {
