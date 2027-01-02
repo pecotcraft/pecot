@@ -7194,16 +7194,30 @@ function withoutGitVariables() {
     // interface-env: none
     return Object.fromEntries(Object.entries(process.env).filter((entry) => entry[1] !== undefined && !entry[0].startsWith('GIT_')));
 }
+// 端末・askpass・Git Credential Manager で尋ねさせない。空文字の GIT_ASKPASS は、利用者の GIT_ASKPASS と core.askPass の両方を無効にする。
+// ssh は GIT_ASKPASS を読まない。GIT_SSH_COMMAND で BatchMode にすると利用者の GIT_SSH と core.sshCommand を上書きするので、SSH_ASKPASS を失敗させる
+const NON_INTERACTIVE_GIT = { GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: '', SSH_ASKPASS: 'false', SSH_ASKPASS_REQUIRE: 'force', GCM_INTERACTIVE: 'false' };
+// ファイルの中身を省いた clone では rebase や checkout も remote に接続するので、どの git にも、入力を無効にする環境変数を渡す
+function gitEnvironment(options) {
+    // interface-env: none
+    const base = options.stripGitEnvironment === true ? withoutGitVariables() : process.env;
+    const { WSLENV: shared } = base;
+    return {
+        ...base,
+        ...NON_INTERACTIVE_GIT,
+        // WSL は、WSLENV に名前がある環境変数だけを、Windows 版の Git Credential Manager に渡す
+        WSLENV: shared === undefined || shared === '' ? 'GCM_INTERACTIVE' : `${shared}:GCM_INTERACTIVE`,
+        ...options.env,
+    };
+}
 /**
-git を実行する。標準出力・標準エラーは改行を \n に揃えた文字列で返す。
+git を実行する。認証の情報の入力は要求させない。標準出力・標準エラーは改行を \n に揃えた文字列で返す。
 git や作業ディレクトリが見つからなければ OsError（code ENOENT）を投げる
 */
 function runGit(arguments_, options = {}) {
-    // interface-env: none
-    const base = options.stripGitEnvironment === true ? withoutGitVariables() : (options.env === undefined ? undefined : process.env);
     const result = spawnSync('git', [...arguments_], {
         cwd: options.cwd,
-        env: base === undefined ? undefined : { ...base, ...options.env },
+        env: gitEnvironment(options),
         encoding: 'utf8',
         maxBuffer: MAX_OUTPUT_BYTES,
         stdio: [childStdin(), 'pipe', 'pipe'],

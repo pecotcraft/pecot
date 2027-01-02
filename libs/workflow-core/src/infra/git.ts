@@ -70,16 +70,32 @@ function withoutGitVariables(): Record<string, string> {
   return Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined && !entry[0].startsWith('GIT_')))
 }
 
+// 端末・askpass・Git Credential Manager で尋ねさせない。空文字の GIT_ASKPASS は、利用者の GIT_ASKPASS と core.askPass の両方を無効にする。
+// ssh は GIT_ASKPASS を読まない。GIT_SSH_COMMAND で BatchMode にすると利用者の GIT_SSH と core.sshCommand を上書きするので、SSH_ASKPASS を失敗させる
+const NON_INTERACTIVE_GIT: Readonly<Record<string, string>> = { GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: '', SSH_ASKPASS: 'false', SSH_ASKPASS_REQUIRE: 'force', GCM_INTERACTIVE: 'false' }
+
+// ファイルの中身を省いた clone では rebase や checkout も remote に接続するので、どの git にも、入力を無効にする環境変数を渡す
+function gitEnvironment(options: Readonly<GitOptions>): NodeJS.ProcessEnv {
+  // interface-env: none
+  const base: NodeJS.ProcessEnv = options.stripGitEnvironment === true ? withoutGitVariables() : process.env
+  const { WSLENV: shared } = base
+  return {
+    ...base,
+    ...NON_INTERACTIVE_GIT,
+    // WSL は、WSLENV に名前がある環境変数だけを、Windows 版の Git Credential Manager に渡す
+    WSLENV: shared === undefined || shared === '' ? 'GCM_INTERACTIVE' : `${shared}:GCM_INTERACTIVE`,
+    ...options.env,
+  }
+}
+
 /**
-git を実行する。標準出力・標準エラーは改行を \n に揃えた文字列で返す。
+git を実行する。認証の情報の入力は要求させない。標準出力・標準エラーは改行を \n に揃えた文字列で返す。
 git や作業ディレクトリが見つからなければ OsError（code ENOENT）を投げる
 */
 export function runGit(arguments_: readonly string[], options: Readonly<GitOptions> = {}): GitResult {
-  // interface-env: none
-  const base = options.stripGitEnvironment === true ? withoutGitVariables() : (options.env === undefined ? undefined : process.env)
   const result = spawnSync('git', [...arguments_], {
     cwd: options.cwd,
-    env: base === undefined ? undefined : { ...base, ...options.env },
+    env: gitEnvironment(options),
     encoding: 'utf8',
     maxBuffer: MAX_OUTPUT_BYTES,
     stdio: [childStdin(), 'pipe', 'pipe'],
@@ -106,11 +122,9 @@ export interface AsyncGitOptions extends GitOptions {
 runGit の非同期版。リモートを待つ git に使い、待つ間もイベントループを止めない
 */
 export async function runGitAsync(arguments_: readonly string[], options: Readonly<AsyncGitOptions> = {}): Promise<GitResult> {
-  // interface-env: none
-  const base = options.stripGitEnvironment === true ? withoutGitVariables() : (options.env === undefined ? undefined : process.env)
   const result = await runProcess('git', arguments_, {
     cwd: options.cwd,
-    env: base === undefined ? undefined : { ...base, ...options.env },
+    env: gitEnvironment(options),
     timeoutMilliseconds: options.timeoutMilliseconds,
     signal: options.signal,
   })
@@ -218,11 +232,7 @@ export function remoteRepository(cwd: string | undefined, remote: string): Remot
   }
 }
 
-// 端末と askpass で尋ねさせない。空文字の GIT_ASKPASS は、利用者の GIT_ASKPASS と core.askPass の両方を無効にする。
-// ssh は GIT_ASKPASS を読まない。GIT_SSH_COMMAND で BatchMode にすると利用者の GIT_SSH と core.sshCommand を上書きするので、SSH_ASKPASS を失敗させる
-export const NON_INTERACTIVE_GIT: Readonly<Record<string, string>> = { GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: '', SSH_ASKPASS: 'false', SSH_ASKPASS_REQUIRE: 'force' }
-
-// fetch は、認証の入力を待たずに、この時間で諦める
+// fetch は、この時間で諦める
 export const REMOTE_TIMEOUT_MILLISECONDS = 60_000
 
 /**
@@ -249,7 +259,7 @@ const PEEL_TO_COMMIT = '^{commit}'
 `git fetch <remote>`。失敗・時間切れは succeeded が false
 */
 export async function fetchRemote(cwd: string, remote: string, signal?: Readonly<AbortSignal>): Promise<FetchResult> {
-  const result = await runGitAsync(['fetch', remote], { cwd, env: NON_INTERACTIVE_GIT, timeoutMilliseconds: REMOTE_TIMEOUT_MILLISECONDS, signal })
+  const result = await runGitAsync(['fetch', remote], { cwd, timeoutMilliseconds: REMOTE_TIMEOUT_MILLISECONDS, signal })
   return { succeeded: result.exitCode === 0, exitCode: result.exitCode, stderr: result.stderr }
 }
 
@@ -303,7 +313,7 @@ export function rebaseOnto(cwd: string, newBase: string, oldBase: string): Rebas
 衝突を解いた後の `git rebase --continue`。コミットの文の編集は開かない
 */
 export function continueRebase(cwd: string): RebaseOutcome {
-  return rebaseOutcome(cwd, ['rebase', '--continue'], { ...NON_INTERACTIVE_GIT, GIT_EDITOR: 'true' })
+  return rebaseOutcome(cwd, ['rebase', '--continue'], { GIT_EDITOR: 'true' })
 }
 
 export function abortRebase(cwd: string): void {
@@ -445,7 +455,7 @@ export function pastPositions(cwd: string, branch: string): readonly string[] {
 PR の head を取得する。PR の番号ごとの refs/pull/<N>/head は、ブランチの削除と強制 push の後も GitHub に残る
 */
 export async function fetchPullRequestHeads(cwd: string, remote: string, numbers: readonly number[], signal?: Readonly<AbortSignal>): Promise<FetchResult> {
-  const result = await runGitAsync(['fetch', remote, ...numbers.map(number => `refs/pull/${String(number)}/head`)], { cwd, env: NON_INTERACTIVE_GIT, timeoutMilliseconds: REMOTE_TIMEOUT_MILLISECONDS, signal })
+  const result = await runGitAsync(['fetch', remote, ...numbers.map(number => `refs/pull/${String(number)}/head`)], { cwd, timeoutMilliseconds: REMOTE_TIMEOUT_MILLISECONDS, signal })
   return { succeeded: result.exitCode === 0, exitCode: result.exitCode, stderr: result.stderr }
 }
 
@@ -477,7 +487,7 @@ function pushFailure(exitCode: number): 'rejected' | 'timed-out' {
 remote の branch が expectedSha のときだけ、手元の branch で置き換える。拒まれたか時間切れなら、その理由と stderr を返す。取り消されたら CancelledError を投げる
 */
 export async function pushWithLease(cwd: string, remote: string, branch: string, expectedSha: string, options: Readonly<PushOptions> = {}): Promise<PushResult> {
-  const result = await runGitAsync(['push', `--force-with-lease=${branch}:${expectedSha}`, remote, branch], { cwd, env: NON_INTERACTIVE_GIT, timeoutMilliseconds: options.timeoutMilliseconds ?? PUSH_TIMEOUT_MILLISECONDS, signal: options.signal })
+  const result = await runGitAsync(['push', `--force-with-lease=${branch}:${expectedSha}`, remote, branch], { cwd, timeoutMilliseconds: options.timeoutMilliseconds ?? PUSH_TIMEOUT_MILLISECONDS, signal: options.signal })
   return result.exitCode === 0 ? { pushed: true } : { pushed: false, reason: pushFailure(result.exitCode), stderr: result.stderr }
 }
 
@@ -491,7 +501,7 @@ export type RemoteHead = { readonly isReachable: true, readonly sha: string | un
 remote の branch の先頭の SHA を、追跡参照を更新せずに尋ねる。無ければ sha が undefined。届かないか時間切れなら isReachable が false
 */
 export async function remoteBranchHead(cwd: string, remote: string, branch: string, signal?: Readonly<AbortSignal>): Promise<RemoteHead> {
-  const listed = await runGitAsync(['ls-remote', '--exit-code', remote, `refs/heads/${branch}`], { cwd, env: NON_INTERACTIVE_GIT, timeoutMilliseconds: LS_REMOTE_TIMEOUT_MILLISECONDS, signal })
+  const listed = await runGitAsync(['ls-remote', '--exit-code', remote, `refs/heads/${branch}`], { cwd, timeoutMilliseconds: LS_REMOTE_TIMEOUT_MILLISECONDS, signal })
   if (listed.exitCode === LS_REMOTE_NOT_FOUND) return { isReachable: true, sha: undefined }
   const [sha] = listed.exitCode === 0 ? listed.stdout.split(/\s/u, 1) : []
   return sha === undefined || sha === '' ? { isReachable: false } : { isReachable: true, sha }

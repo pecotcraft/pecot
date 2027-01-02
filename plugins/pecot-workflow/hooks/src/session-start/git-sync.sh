@@ -7,6 +7,13 @@ pecot_hook_enabled "git-sync" false || exit 0
 
 [ "${PECOT_HOOK_SOURCE:-}" = "compact" ] && exit 0
 
+# 認証の入力を待ってセッションの開始を止めないように、HTTPS・SSH・Git Credential Manager の入力を無効にする。
+# 空文字の GIT_ASKPASS は core.askPass も無効にする。
+# WSL は、WSLENV に名前がある環境変数だけを、Windows 版の Git Credential Manager に渡す
+export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS='' GCM_INTERACTIVE=false
+export GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh} -o BatchMode=yes"
+export WSLENV="${WSLENV:+$WSLENV:}GCM_INTERACTIVE"
+
 sync_repository() {
     local root="$1" branch output
     # worktree の .git はファイル
@@ -17,8 +24,7 @@ sync_repository() {
     git -C "$root" diff --quiet 2>/dev/null && git -C "$root" diff --staged --quiet 2>/dev/null || return 0
     branch=$(git -C "$root" branch --show-current 2>/dev/null)
 
-    # 認証の入力を待ってセッションの開始を止めないように、HTTPS と SSH の入力を無効にする。空文字の GIT_ASKPASS は core.askPass も無効にする
-    if output=$(cd "$root" && GIT_TERMINAL_PROMPT=0 GIT_ASKPASS='' GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh} -o BatchMode=yes" git pull 2>&1 </dev/null); then
+    if output=$(cd "$root" && git pull 2>&1 </dev/null); then
         hook_message note "synced the branch with the remote (branch: $branch): $root"
     else
         printf '%s\n' "$output" >&2

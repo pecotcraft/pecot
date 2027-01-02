@@ -116,11 +116,11 @@ function countingRunner(): { readonly runner: ThemeStoreRunner, readonly calls: 
   return { runner, calls }
 }
 
-// pnpm install の呼び出しが受け取った NODE_EXTRA_CA_CERTS を received へ記録する runner。
-function environmentRecordingRunner(received: (string | undefined)[]): ThemeStoreRunner { // eslint-disable-line @typescript-eslint/prefer-readonly-parameter-types -- 記録先の配列へ push する
+// pnpm install の呼び出しが受け取った環境変数 name を received へ記録する runner。
+function environmentRecordingRunner(received: (string | undefined)[], name = 'NODE_EXTRA_CA_CERTS'): ThemeStoreRunner { // eslint-disable-line @typescript-eslint/prefer-readonly-parameter-types -- 記録先の配列へ push する
   return async (command, commandArguments, runnerOptions) => {
     if (!isGitCommand(command, commandArguments) && !isPatchCommand(commandArguments) && commandArguments.includes('install')) {
-      received.push(runnerOptions.env?.['NODE_EXTRA_CA_CERTS'])
+      received.push(new Map(Object.entries(runnerOptions.env ?? {})).get(name))
     }
     return fakeProcess(command, commandArguments, runnerOptions)
   }
@@ -304,6 +304,25 @@ describe('fetchTheme（git）', () => {
 
     thenStepSync('pnpm install が、証明書の設定値を受け取っている', () => {
       expect(received).toEqual(['/etc/ssl/corp.pem', undefined])
+    })
+  })
+
+  it('利用者の WSLENV の値の後に GCM_INTERACTIVE を追加して pnpm に渡し、未設定の場合は GCM_INTERACTIVE だけを渡す', async () => {
+    await explains('環境変数 `WSLENV` を設定した場合と、設定しない場合のテストです。`pnpm install` が受け取る `WSLENV` で、利用者の値の後に `GCM_INTERACTIVE` が追加されることを確認します。WSL は、この名前の環境変数だけを Windows 版の Git Credential Manager に渡します。')
+    const received: (string | undefined)[] = []
+    const runner = givenStepSync('pnpm install が受け取った WSLENV を記録する runner がある', () => environmentRecordingRunner(received, 'WSLENV'))
+
+    await whenStep('WSLENV を設定して取得する', async () => {
+      vi.stubEnv('WSLENV', 'SSH_KEY/p:EDITOR')
+      await fetchTheme(OK_SPEC, optionsFor('wslenv-preset', { runner }))
+    })
+    await whenStep('WSLENV を未設定にして取得する', async () => {
+      vi.stubEnv('WSLENV', undefined)
+      await fetchTheme(OK_SPEC, optionsFor('wslenv-unset', { runner }))
+    })
+
+    thenStepSync('利用者の値を残した WSLENV と、GCM_INTERACTIVE だけの WSLENV を受け取っている', () => {
+      expect(received).toEqual(['SSH_KEY/p:EDITOR:GCM_INTERACTIVE', 'GCM_INTERACTIVE'])
     })
   })
 
@@ -529,6 +548,21 @@ const FIX_CASES: readonly FixCase[] = [
     reason: 'install',
     advice: '(fix: check dependencies in the package.json of the theme',
     prepare: () => ({ spec: OK_SPEC, options: optionsFor('fix-pnpm', { runner: replacingRunner((_command, commandArguments) => commandArguments.includes('install'), failed('ERR_PNPM')) }) }),
+  },
+  {
+    // pnpm 10.28 の出力
+    name: 'pnpm が標準出力だけに出力した、依存の git の認証の失敗',
+    reason: 'install',
+    advice: '(fix: set up git credentials, a credential helper or an SSH key for the git dependencies of the theme, and retry)',
+    prepare: () => ({
+      spec: OK_SPEC,
+      options: optionsFor('fix-pnpm-auth', {
+        runner: replacingRunner((_command, commandArguments) => commandArguments.includes('install'), {
+          ...failed(''),
+          stdout: 'ERROR  Command failed with exit code 128: git ls-remote https://git.example.com/dependency.git v1.0.0 v1.0.0^{}\nfatal: could not read Username for \'https://git.example.com\': terminal prompts disabled\n',
+        }),
+      }),
+    }),
   },
   {
     name: 'patch を適用できない失敗',

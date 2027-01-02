@@ -18,7 +18,7 @@ import { PR_RESTACK_PATH } from '@pecot/workflow-core/domain/tool-hints/pr-resta
 import { FLAG_PECOT_BASE, FLAG_PECOT_SESSION_TITLE } from '@pecot/workflow-core/domain/state.js'
 import {
   commitsReachableOnlyFrom, commitSummaries, fetchPullRequestHeads, GIT_TIMED_OUT, gitCurrentBranch, GitCommandError, gitRemoteUrl, gitStdout, isAncestor,
-  NON_INTERACTIVE_GIT, primaryRemoteName, REMOTE_TIMEOUT_MILLISECONDS, resolveCommit, runGit, runGitAsync,
+  primaryRemoteName, REMOTE_TIMEOUT_MILLISECONDS, resolveCommit, runGit, runGitAsync,
 } from '@pecot/workflow-core/infra/git.js'
 import { readSessionTitleNumber, removeFlag } from '../infra/state-store.js'
 import { claudeWorktreeBranch, isWorktreeEnvironment } from '../infra/claude-worktree.js'
@@ -164,7 +164,7 @@ async function fetchTip(context: Readonly<FinishContext>, branch: string): Promi
   const found = tips.get(branch)
   if (found !== undefined) return found
   // 同じ名前のタグを取得しないように、refs/heads/ から指定する
-  const result = await runGitAsync(['fetch', remote, `refs/heads/${branch}`], { cwd, env: NON_INTERACTIVE_GIT, timeoutMilliseconds: REMOTE_TIMEOUT_MILLISECONDS, signal: out.signal })
+  const result = await runGitAsync(['fetch', remote, `refs/heads/${branch}`], { cwd, timeoutMilliseconds: REMOTE_TIMEOUT_MILLISECONDS, signal: out.signal })
   // --single-branch の clone には追跡参照が無いので、FETCH_HEAD から読む
   const sha = result.exitCode === 0 ? resolveCommit(cwd, 'FETCH_HEAD') : undefined
   const fetched: Fetched = sha === undefined ? { failure: `fetching ${branch} from ${remote} failed: ${fetchFailure(result)}` } : { sha }

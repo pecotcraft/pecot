@@ -20,6 +20,8 @@ environment:
     effect: 'SSL を中継するプロキシの CA を書いた PEM ファイルです。子プロセス（pnpm・npm・Chromium のダウンロード）に渡します。'
   - name: WSL_DISTRO_NAME
     effect: '今の WSL のディストリビューションの名前です。このディストリビューションの `\\wsl.localhost\<distro>\` のパスを、WSL の中のパスに変換します。'
+  - name: WSLENV
+    effect: 'WSL から Windows のプログラムに渡す環境変数の名前の一覧です。テーマとその依存を取得する git と pnpm には、この値の末尾に `GCM_INTERACTIVE` を追加して渡します。Windows 版の Git Credential Manager でも、認証の画面を表示しないためです。'
   - name: PECOTV_WSL_MOUNT_ROOT
     effect: 'Windows のドライブのパス（`C:\...`）を変換する先の起点を変えます。無いときは `/mnt` です。'
   - name: PECOTV_SKILLS

@@ -1,4 +1,4 @@
-// git の認証の情報を要求する remote と、利用者が設定した askpass の step。ツールとフックの Scenario が使う
+// git の認証の情報を要求する remote と、利用者が設定した askpass と Git Credential Manager の step。ツールとフックの Scenario が使う
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- World と step の状態は書き換える */
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは Scenario の一時のディレクトリの中 */
 import assert from 'node:assert/strict'
@@ -12,6 +12,8 @@ import { promisify } from 'node:util'
 
 import { After, Given, Then, type World } from '@cucumber/cucumber'
 
+import { assertNoCredentialPrompt, assertNoStoredCredential, placeCredentialManager } from '../../../../../tools/scenario-runs/src/cucumber/doubles/git-credential-manager.js'
+import type { CredentialManagerDouble } from '../../../../../tools/scenario-runs/src/cucumber/doubles/git-credential-manager.js'
 import { attachRemote, git as gitInHook, sessionRepository, stateOf } from './hook-world.js'
 import { createRepository, git } from './workflow-core/git.js'
 import { coreStateOf, literal } from './workflow-core/state.js'
@@ -22,6 +24,7 @@ const PASSWORD = 'correct-password'
 
 const remotes = new Set<ChildProcess>()
 const promptLogs = new WeakMap<World, string>()
+const credentialManagers = new WeakMap<World, CredentialManagerDouble>()
 
 /**
 ツールの Scenario とフックの Scenario で異なる、作業ディレクトリ・git の実行・環境変数の設定
@@ -83,6 +86,10 @@ Given(literal('remote が、ユーザー名とパスワードを要求する'), 
   const origin = await startRemote()
   const url = `${origin}/repo.git`
   const core = coreStateOf(this)
+  if (core?.currentStack !== undefined) {
+    git(core.workingDirectory, ['remote', 'set-url', 'origin', url])
+    return
+  }
   if (core !== undefined) {
     core.directory = createRepository(core.temporaryDirectory())
     git(core.directory, ['remote', 'add', 'origin', url])
@@ -109,13 +116,35 @@ Given(literal('環境変数 `GIT_ASKPASS` に、正しいユーザー名とパ�
   const { scratch, git: run, setEnvironment } = placeOf(this)
   const program = writeProgram(path.join(scratch, 'answering-askpass'), `case "$1" in Username*) echo '${USERNAME}' ;; *) echo '${PASSWORD}' ;; esac`)
   setEnvironment('GIT_ASKPASS', program)
-  // 返す認証の情報が正しくなければ、askpass を起動しても fetch が失敗し、製品の動作を区別できない
-  await promisify(execFile)('git', ['ls-remote', run('remote', 'get-url', 'origin').trim()], { env: { ...process.env, GIT_ASKPASS: program } })
+  // 返す認証の情報が正しくなければ、askpass を起動しても fetch が失敗し、製品の動作を区別できない。
+  // 空の credential.helper で、テストを実行する開発者の credential helper を無効にする。無効にしないと、helper が画面を表示するか、テスト用の認証の情報を保存する
+  await promisify(execFile)('git', ['-c', 'credential.helper=', 'ls-remote', run('remote', 'get-url', 'origin').trim()], { env: { ...process.env, GIT_ASKPASS: program } })
 })
 
 Given(literal('git に、認証の情報を取得するほかの方法が設定されていない'), function (this: World) {
   const names = placeOf(this).git('config', '--list', '--name-only').split('\n')
   assert.deepEqual(names.filter(name => name.startsWith('credential.')), [])
+})
+
+function credentialManagerOf(world: World): CredentialManagerDouble {
+  const found = credentialManagers.get(world)
+  if (found === undefined) throw new Error('Git Credential Manager を設定する Given の step が実行されていない')
+  return found
+}
+
+Given(literal('git に、認証の情報を取得する方法として Git Credential Manager が設定されている'), function (this: World) {
+  const { scratch, git: run } = placeOf(this)
+  const double = placeCredentialManager(path.join(scratch, 'credential-manager'))
+  credentialManagers.set(this, double)
+  run('config', 'credential.helper', double.program)
+})
+
+Given(literal('Git Credential Manager に、remote の認証の情報が保存されていない'), function (this: World) {
+  assertNoStoredCredential(credentialManagerOf(this), placeOf(this).git('remote', 'get-url', 'origin').trim())
+})
+
+Then(literal('Git Credential Manager の認証の画面が表示されない'), function (this: World) {
+  assertNoCredentialPrompt(credentialManagerOf(this))
 })
 
 Then(literal('認証の情報の入力が、利用者に要求されない'), function (this: World) {
