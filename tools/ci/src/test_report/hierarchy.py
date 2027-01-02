@@ -34,6 +34,7 @@ SCOPES = {
     "COMMAND": "コマンド",
     "SCREEN": "画面",
     "FUNCTION": "Lambda",
+    "API": "API",
 }
 _WHOLE_PRODUCT = "ALL"
 _COMMON = "共通"
