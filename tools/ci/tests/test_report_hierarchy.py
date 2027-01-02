@@ -163,7 +163,7 @@ def test_level_marks_are_not_kept_as_tags(mark: str) -> None:
     ],
 )
 def test_unknown_feature_is_not_placed(labels: tuple[tuple[str, str], ...]) -> None:
-    """製品・種類・機能のどれかが決まらない結果のテストです。一部の段だけを持つ行を作らないように、階層のラベルをすべて付けないことを確認します。"""
+    """製品・適用する範囲・機能のどれかが決まらない結果のテストです。一部の段だけを持つ行を作らないように、階層のラベルをすべて付けないことを確認します。"""
     with given_step("機能を決められない結果がある"):
         result = _result("vitest", "x", ("layer", "component"), *labels)
     with when_step("階層のラベルを付ける"):

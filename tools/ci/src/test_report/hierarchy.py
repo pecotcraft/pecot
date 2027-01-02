@@ -1,4 +1,4 @@
-"""テストの結果の階層（製品・種類・機能と、その下の段）と重大度を決め、結果の写しにラベルを付ける。
+"""テストの結果の階層（製品・「共通」か「機能別」・種類・機能と、その下の段）と重大度を決め、結果の写しにラベルを付ける。
 
 規約は .claude/rules/test-report-labels.md の「機能の階層」と「重大度」。
 テストの実行中には機能の識別子だけを記録し、generate.py がレポートを作成するときに、すべてのテストスイートのラベルを付ける。
@@ -23,7 +23,8 @@ _MINOR_PROJECTS = frozenset(
     {"ci", "docs-site", "githooks", "ja-writing", "living-docs", "scenario-runs"}
 )
 _RELEASE = "release"
-# 識別子の 2 番目の語（適用する範囲）ごとの、種類の名前。語の一覧は requirement-projects.json の scopes
+# 識別子の 2 番目の語（適用する範囲）ごとの、種類の名前。語の一覧は requirement-projects.json の scopes。
+# 製品の全体を表す ALL は種類ではないので、この表に追加しない
 SCOPES = {
     "SKILL": "スキル",
     "MCP": "コネクタ",
@@ -33,8 +34,10 @@ SCOPES = {
     "COMMAND": "コマンド",
     "SCREEN": "画面",
     "FUNCTION": "Lambda",
-    "ALL": "全体",
 }
+_WHOLE_PRODUCT = "ALL"
+_COMMON = "共通"
+_BY_FEATURE = "機能別"
 # project の名前と異なる名前で表示する製品
 _PRODUCT_NAMES = {"dev-skills": "開発スキル"}
 _CUSTOMER_TESTS = "カスタマーテスト"
@@ -48,7 +51,7 @@ _LEVELS = {
 # allure-pytest が、テストレベルのマークの名前を tag に記録する。同じ値が layer にある
 _LEVEL_MARKS = frozenset(level.replace("-", "_") for level in _LEVELS)
 # 階層のラベル。この順に、allurerc.mjs の groupBy に指定する
-HIERARCHY = ("epic", "scope", "feature", "group", "story", "scenario", "level")
+HIERARCHY = ("epic", "section", "scope", "feature", "group", "story", "scenario", "level")
 # グラフの集計だけに使用するラベル
 _CHART_FEATURE = "chartFeature"
 _CHART_STORY = "chartStory"
@@ -145,15 +148,23 @@ def _below_feature(labels: list[dict[str, object]]) -> tuple[str, dict[str, str]
     return _value(labels, "feature"), {"group": _PROGRAMMER_TESTS, "level": level}
 
 
+def _below_product(scope: str) -> dict[str, str]:
+    """識別子の 2 番目の語から決める、製品の下の段のラベル。一覧に無い語では、空にする。"""
+    if scope == _WHOLE_PRODUCT:
+        return {"section": _COMMON}
+    name = SCOPES.get(scope)
+    return {"section": _BY_FEATURE, "scope": name} if name else {}
+
+
 def _place(labels: list[dict[str, object]]) -> dict[str, str]:
-    """階層のラベル。製品・種類・機能のどれかが決まらない結果では、空にする。"""
+    """階層のラベル。製品・適用する範囲・機能のどれかが決まらない結果では、空にする。"""
     feature, below = _below_feature(labels)
     found = _FEATURE_ID.fullmatch(feature)
     product = products().get(found["product"]) if found else None
-    scope = SCOPES.get(found["scope"]) if found else None
-    if product is None or scope is None:
+    section = _below_product(found["scope"]) if found else {}
+    if product is None or not section:
         return {}
-    placed = {"epic": product, "scope": scope, "feature": feature, **below}
+    placed = {"epic": product, **section, "feature": feature, **below}
     chart = f"{product}: {feature}"
     story = below.get("story")
     return {
@@ -191,7 +202,7 @@ def _copy(source: Path, destination: Path) -> None:
 def copy_results(source: Path, output: Path, suite: Suite) -> list[str]:
     """source の結果と添付を output に写し、結果に階層と重大度のラベルを付ける。source は変更しない。
 
-    製品・種類・機能のどれかが決まらない結果の fullName を返す。
+    製品・適用する範囲・機能のどれかが決まらない結果の fullName を返す。
     """
     output.mkdir(parents=True)
     unplaced: list[str] = []

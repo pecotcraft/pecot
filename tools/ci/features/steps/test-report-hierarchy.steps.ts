@@ -231,7 +231,8 @@ Given(/^(pecot-[a-z]+) の `([A-Z_-]+)` に、シナリオの結果が 1 件あ�
 })
 
 Given(/^(pecot-[a-z]+|workflow-core) に、機能 `([A-Z_-]+)` を指定したテストの結果が 1 件ある$/u, function (this: CiWorld, project: string, feature: string) {
-  addVitest(this, project, 'test-mcp', { feature, heading: HEADING, name: `${project} のテスト` })
+  // 同じ project の 2 件の結果が、同じテストの再実行と判定されないように、見出しを機能ごとに変える
+  addVitest(this, project, 'test-mcp', { feature, heading: `${HEADING} ${feature}`, name: `${project} のテスト` })
 })
 
 Then(literal('シナリオの結果が、pecot-coordinator の「機能別」の「スキル」にある `PC-SKILL-START` の下に表示される'), function (this: CiWorld) {
