@@ -10,11 +10,11 @@ import { After } from '@cucumber/cucumber'
 import { retryGitRemote } from '../../../scenario-runs/src/infra/git-remote.ts'
 import { githubRequests } from '../../../scenario-runs/src/infra/github-requests.ts'
 import { sandboxRepositoryName, sandboxTarget } from '../../../scenario-runs/src/infra/sandbox-target.ts'
-import { sandboxTokenSource } from '../../../scenario-runs/src/infra/sandbox-token.ts'
+import { organizationToken, sandboxTokenSource } from '../../../scenario-runs/src/infra/sandbox-token.ts'
 import type { TokenPermissions } from '../../../scenario-runs/src/infra/sandbox-token.ts'
 
 import type { CiWorld } from './world.ts'
-import { record, text } from './world.ts'
+import { list, record, text } from './world.ts'
 
 const OWNER = 'pecotcraft'
 const TEMPORARY_PREFIX = 'pecot-ci-tmp-'
@@ -44,6 +44,15 @@ export function limitedToken(permissions: TokenPermissions): string {
 // REST API を呼び出す。404 のときは undefined を返す
 export function requestGithub(endpoint: string, method = 'GET', body?: Readonly<Record<string, unknown>>): unknown {
   return github.request(`repos/${sandboxSlug()}/${endpoint}`, method, body)
+}
+
+// テスト環境のリポの管理者を 1 人返す。1 つのリポに限定したトークンでは一覧が空になるので、限定しないトークンで読む
+export function sandboxAdministrator(): string {
+  const { clientId, privateKey } = appKey()
+  if (clientId === undefined || privateKey === undefined) throw new Error('App pecot-ci-sandbox-writer の鍵がありません')
+  const reader = githubRequests({ environment: () => ({ ...process.env, GH_TOKEN: organizationToken({ clientId, privateKey }) }) })
+  const [administrator] = list(reader.request(`repos/${sandboxSlug()}/collaborators?permission=admin&per_page=100`))
+  return text(record(administrator)['login'])
 }
 
 export function cleanUpLater(world: CiWorld, cleanup: () => void): void {
