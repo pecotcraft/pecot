@@ -2,7 +2,7 @@
 
 次のどれかに当てはまるときに読む。
 
-- Step 1 で、`issue_judge` が開発ブランチの未設定を案内した
+- Step 1 で、`issue_judge` が開発ブランチの未設定か、リポジトリの未登録を案内した
 - Step 2 で、`branch_check` が開発ブランチの未設定か、リポジトリの未登録を返した
 - `project_list` が、リポジトリの未登録を返した
 
@@ -15,7 +15,7 @@
    | ツールの結果 | 聞くこと | 追加するもの |
    |---|---|---|
    | `develop_branch is not set for <owner/repo>` | 開発ブランチの名前。推奨は既定のブランチ | `repositories` の、そのリポジトリの項目の `develop_branch`。項目が無ければ、項目も追加する |
-   | `not-in-project` | 「設定ファイルに追加する」か「追加せずに着手をやめる」か。説明に `develop_branch` の値を書く | `repositories` の新しい項目 |
+   | `not-in-project` か `is not in any project config` | 「設定ファイルに追加する」か「追加せずに着手をやめる」か。説明に `develop_branch` の値を書く | `repositories` の新しい項目 |
 
    項目の形は `{"owner": "example-org", "name": "example-app", "develop_branch": "main"}`。両方の結果があるときは、リポジトリを追加する行に従う
 3. 答えを追加し、結果を返したツールに同じ入力で通し直す
