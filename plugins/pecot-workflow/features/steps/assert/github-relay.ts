@@ -145,8 +145,8 @@ export async function startGithubReadRelay(fullName: string): Promise<GithubRead
       send(response, 500, JSON.stringify({ message: `the relay does not forward ${request.method ?? ''} ${target}` }))
       return
     }
-    // 受信した値は、エンコードしてから転送先の URL に連結する（CodeQL の js/request-forgery）
-    const path = pathname.split('/').map(segment => encodeURIComponent(decodeURIComponent(segment))).join('/')
+    // 受信した値は、エンコードしてから転送先の URL に連結する（CodeQL の js/request-forgery）。受信した時点のエスケープは、二重にエンコードしない
+    const path = pathname.split('/').map(segment => encodeURIComponent(segment).replaceAll('%25', '%')).join('/')
     const query = search === '' ? '' : `?${search.slice(1)}`
     const answer = await forward({ method: 'GET', url: `${API}${path}${query}` }, request, '')
     reads.push({ path: `${pathname}${search}`, status: answer.status, body: answer.text })
