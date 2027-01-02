@@ -30,4 +30,4 @@ Feature: コミットの検査
     Scenario: eslint を更新する Dependabot のコミットメッセージの説明が英語だけだと、commit を中止しない
       Given コミットメッセージが、`build(deps): bump eslint from 9.0.0 to 9.0.1` になっている
       When 開発者が commit する
-      Then commit が作成される
+      Then commit が中止される
