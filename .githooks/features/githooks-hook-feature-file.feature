@@ -87,15 +87,19 @@ Feature: .feature の検査
       Then commit が作成される
       And 違反が 1 件も表示されない
 
-  @GITHOOKS-HOOK-FEATURE_FILE-024
-  Rule: check-features は、もし `libs/` に `.feature` があるなら、commit を中止する
+    @component-integration @GITHOOKS-HOOK-FEATURE_FILE-002-006
+    Scenario: text-rules に `text-rules-api-lint-text.feature` を追加すると、commit を作成する
+      Given text-rules に、`text-rules-api-lint-text.feature` が追加されている
+      When 開発者が、`text-rules-api-lint-text.feature` を commit する
+      Then commit が作成される
+      And 違反が 1 件も表示されない
 
-    @component-integration @GITHOOKS-HOOK-FEATURE_FILE-024-001
-    Scenario: text-rules に `pv-mcp-lint-text.feature` を追加すると、pecot-visual の配置先を表示し、commit を中止する
+    @component-integration @GITHOOKS-HOOK-FEATURE_FILE-002-007
+    Scenario: text-rules に `pv-mcp-lint-text.feature` を追加すると、commit を中止する
       Given text-rules に、`pv-mcp-lint-text.feature` が追加されている
       When 開発者が、`pv-mcp-lint-text.feature` を commit する
       Then commit が中止される
-      And `pv-mcp-lint-text.feature` のパスの行に、正しい配置先の `plugins/pecot-visual/features/` が表示される
+      And `pv-mcp-lint-text.feature` のパスの行に、正しい形の `text-rules-<適用する範囲>-<機能>.feature` が表示される
 
   @GITHOOKS-HOOK-FEATURE_FILE-004
   Rule: check-features は、もし要件の識別子が要件以外に付与されているなら、commit を中止する

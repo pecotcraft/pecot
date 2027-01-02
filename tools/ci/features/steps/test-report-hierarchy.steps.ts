@@ -17,6 +17,7 @@ const BEHAVIOR_ID = 'PW-PR-WAIT-01'
 const ISSUE_CHECK = 'PW-MCP-ISSUE_CHECK'
 const PR_CHECK = 'PW-MCP-PR_CHECK'
 const RELEASE = 'CI-WORKFLOW-RELEASE'
+const LINT_TEXT = 'TEXT_RULES-API-LINT_TEXT'
 const SANDBOX_CHECK = 'DEV_SKILLS-SKILL-SANDBOX_CHECK'
 const COMMON = '共通'
 const BY_FEATURE = '機能別'
@@ -33,6 +34,7 @@ const FIRST_START = 1_700_000_000_000
 const PROJECT_DIRECTORIES: ReadonlyMap<string, string> = new Map([
   ['ci', 'tools/ci'],
   ['ja-writing', 'tools/ja-writing'],
+  ['text-rules', 'libs/text-rules'],
   ['workflow-core', 'libs/workflow-core'],
 ])
 
@@ -226,7 +228,7 @@ function severities(world: CiWorld): string[] {
   })
 }
 
-Given(/^(pecot-[a-z]+) の `([A-Z_-]+)` に、シナリオの結果が 1 件ある$/u, function (this: CiWorld, project: string, feature: string) {
+Given(/^(pecot-[a-z]+|text-rules) の `([A-Z_-]+)` に、シナリオの結果が 1 件ある$/u, function (this: CiWorld, project: string, feature: string) {
   addScenario(this, project, 'test-features', { id: `${feature}-001-001`, name: `${project} のシナリオ` })
 })
 
@@ -300,6 +302,14 @@ Then(literal('テストの結果が、ci の「機能別」の「ワークフロ
 
 Then(literal('pecot-tools の下に、そのテストの結果が表示されない'), function (this: CiWorld) {
   expectNode(this, [], { groups: ['ci'] })
+})
+
+Then(literal('シナリオの結果が、text-rules の「機能別」の「API」にある `TEXT_RULES-API-LINT_TEXT` の下に表示される'), function (this: CiWorld) {
+  expectNode(this, ['text-rules', BY_FEATURE, 'API', LINT_TEXT, CUSTOMER_TESTS, `${LINT_TEXT}-001`, `${LINT_TEXT}-001-001`], { tests: ['text-rules のシナリオ'] })
+})
+
+Then(literal('pecot-visual の下に、そのシナリオの結果が表示されない'), function (this: CiWorld) {
+  expectNode(this, [], { groups: ['text-rules'] })
 })
 
 Then(literal('開発スキルの下に、「機能別」だけが表示される'), function (this: CiWorld) {
