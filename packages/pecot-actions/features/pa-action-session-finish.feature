@@ -98,6 +98,17 @@ Feature: session finish
       Then 番号が 30 の PR は、開いたまま残る
       And ログに、Issue #30 は存在しないと出力される
 
+    @system-integration @github @sandbox-exclusive @sandbox-main-pecot-board-sync @PA-ACTION-SESSION_FINISH-005-002
+    Scenario: 開いている PR の番号で終わるブランチの PR をマージすると、Issue が無いことを出力し、番号の PR は開いたまま残る
+      Given 利用者のリポに、ボードの同期のワークフローがある
+      And GitHub App の設定が登録されている
+      And 番号で指定される PR が、開いている
+      And ブランチの名前の末尾が、その番号の PR がある
+      When 利用者が、その PR をマージする
+      Then PR の Issue を閉じる処理は成功する
+      And PR の Issue を閉じる処理のログに、その番号の Issue は存在しないと出力される
+      And 番号で指定された PR は、開いたまま残る
+
   @PA-ACTION-SESSION_FINISH-006
   Rule: `session-finish` は、もし本文のキーワードかブランチの名前の番号の Issue が無いなら、step を失敗とせずに、Issue が無いことをログに出力する
 
@@ -118,6 +129,15 @@ Feature: session finish
       When 利用者が、その PR をマージする
       Then ログに、Issue #999 は存在しないと出力される
       And `session-finish` の step は成功する
+
+    @system-integration @github @sandbox-exclusive @sandbox-main-pecot-board-sync @PA-ACTION-SESSION_FINISH-006-003
+    Scenario: Issue と PR に無い番号で終わるブランチの PR をマージすると、Issue が無いことを出力し、処理は成功する
+      Given 利用者のリポに、ボードの同期のワークフローがある
+      And GitHub App の設定が登録されている
+      And ブランチの名前の末尾が、リポジトリの Issue と PR に無い番号の PR がある
+      When 利用者が、その PR をマージする
+      Then PR の Issue を閉じる処理は成功する
+      And PR の Issue を閉じる処理のログに、その番号の Issue は存在しないと出力される
 
   @PA-ACTION-SESSION_FINISH-007
   Rule: `session-finish` は、もし GitHub のエラーで PR を読み取れないなら、Issue を閉じずに、step を失敗にする

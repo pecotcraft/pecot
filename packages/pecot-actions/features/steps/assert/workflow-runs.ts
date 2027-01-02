@@ -31,11 +31,10 @@ import { setServer } from '../../support/received-requests.js'
 import { addEarlierFindings, EARLIER_REVIEW_FILTER, earlierReviews, findReviewScenario, postReview, reviewRules, reviewScenarioOf } from '../../support/review.js'
 import type { ReviewScenario } from '../../support/review.js'
 import { setStepLog } from '../../support/step-log.js'
-import { SANDBOX_TIMEOUT, sandboxWorldOf, testMethodOf } from '../../support/test-methods.js'
+import { SANDBOX_TIMEOUT, sandboxWorldOf } from '../../support/test-methods.js'
 import { ConcurrencyGroups } from '../../support/concurrency-groups.js'
 import { installExecutable, installGit } from '../../support/executables.js'
 import type { ExecutableResponse } from '../../support/executables.js'
-import { requireFailed } from '../../support/action-results.js'
 import {
   boardForNewFields,
   boardWithWaitingIssue,
@@ -934,8 +933,7 @@ Then(/^(?:ボードの同期|board-sync の step )は(成功|失敗)する$/, { 
 })
 
 Then(/^`?session-finish`? の step は失敗する$/u, function (this: World) {
-  if (testMethodOf(this) === 'action') requireFailed(this, 'session-finish')
-  else requireStepFailure(this, FINISH_STEP)
+  requireStepFailure(this, FINISH_STEP)
 })
 
 Then(/^`session-finish` の step [がは]成功する$/u, function (this: World) {

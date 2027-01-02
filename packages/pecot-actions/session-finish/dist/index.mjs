@@ -25220,6 +25220,13 @@ async function closeIssue(client, location, number, out) {
         return 'failed';
     }
 }
+// 閉じる要求を送信しない Issue の行
+function reportUntouched(out, number, target) {
+    if (target === 'closed')
+        settle(out, { verb: 'unchanged', target: `Issue #${String(number)} (already closed)` });
+    else
+        settle(out, { verb: 'skip', target: `closing Issue #${String(number)} (${target === 'epic' ? 'Epic' : 'not found'})` });
+}
 /**
 マージされた PR の Issue を閉じ、GitHub のエラーで閉じられなかった Issue の番号を返す。host は、本文の URL のキーワードを読み取る GitHub のホスト
 */
@@ -25230,25 +25237,12 @@ async function closeIssuesOfPullRequest(out, host, merged) {
     const failed = [];
     for (const number of numbers) {
         const target = await readTarget(client, location, number, out);
-        switch (target) {
-            case 'open': {
-                open.push(number);
-                break;
-            }
-            case 'failed': {
-                failed.push(number);
-                break;
-            }
-            case 'closed': {
-                settle(out, { verb: 'unchanged', target: `Issue #${String(number)} (already closed)` });
-                break;
-            }
-            case 'epic':
-            case 'not-found': {
-                settle(out, { verb: 'skip', target: `closing Issue #${String(number)} (${target === 'epic' ? 'Epic' : 'not found'})` });
-                break;
-            }
-        }
+        if (target === 'open')
+            open.push(number);
+        else if (target === 'failed')
+            failed.push(number);
+        else
+            reportUntouched(out, number, target);
     }
     out.count('Issues to close', open.length);
     for (const number of open) {
