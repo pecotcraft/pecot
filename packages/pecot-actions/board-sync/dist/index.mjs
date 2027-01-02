@@ -8863,44 +8863,6 @@ const QUERY_LIST_PULL_REQUESTS_BY_HEAD = `query ($owner: String!, $repo: String!
 }
 
 ${PULL_REQUEST_FIELDS}`;
-// Issue 1 件の、指定のプロジェクトの項目と進行の列。ボード全体を読まずに、列を動かす対象を読む
-const QUERY_GET_ISSUE_BOARD_ITEM = `query ($owner: String!, $repo: String!, $number: Int!) {
-  repository(owner: $owner, name: $repo) {
-    issue(number: $number) {
-      number
-      title
-      state
-      url
-      repository {
-        owner {
-          login
-        }
-        name
-      }
-      projectItems(first: 20, includeArchived: false) {
-        nodes {
-          id
-          project {
-            id
-          }
-          fieldValues(first: 20) {
-            nodes {
-              ... on ProjectV2ItemFieldSingleSelectValue {
-                field {
-                  ... on ProjectV2SingleSelectField {
-                    id
-                    name
-                  }
-                }
-                name
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-}`;
 // Lanes のビューを作る先。所有者の種類と個人の数値の id（REST のパス）、ビューの名前、欄の databaseId
 const QUERY_GET_PROJECT_VIEW_TARGET = `query ($owner: String!, $projectNumber: Int!) {
   repositoryOwner(login: $owner) {
@@ -11144,32 +11106,6 @@ class ProjectsApi extends ReposApi {
         const issue = jsonField(jsonField(result, 'repository'), 'issue');
         const item = truthyNodes(jsonField(issue, 'projectItems')).find(node => jsonField(jsonField(node, 'project'), 'id') === projectId);
         return item === undefined ? undefined : requireString(jsonField(item, 'id'), 'projectItems.nodes.id');
-    }
-    /**
-    Issue 1 件の、指定のプロジェクトの項目を、readBoard の一覧の項目と同じ形で返す（札は含めない）。
-    workflow は進行の列の値で、空なら null。Issue やリポジトリが無い、またはプロジェクトに無ければ undefined
-    */
-    async getIssueBoardItem(projectId, owner, repository, issueNumber, workflowFieldId) {
-        const result = await this.executeGraphql(QUERY_GET_ISSUE_BOARD_ITEM, { owner, repo: repository, number: issueNumber });
-        const issue = jsonField(jsonField(result, 'repository'), 'issue');
-        if (!isTruthy(issue))
-            return undefined;
-        const item = truthyNodes(jsonField(issue, 'projectItems')).find(node => jsonField(jsonField(node, 'project'), 'id') === projectId);
-        if (item === undefined)
-            return undefined;
-        const workflow = extractFieldValueById(item, workflowFieldId);
-        const owning = jsonField(issue, 'repository');
-        return {
-            id: requireString(jsonField(item, 'id'), 'projectItems.nodes.id'),
-            workflow: typeof workflow === 'string' ? workflow : JSON_NULL,
-            title: jsonField(issue, 'title') ?? '',
-            content: {
-                number: jsonField(issue, 'number') ?? JSON_NULL,
-                state: jsonField(issue, 'state') ?? JSON_NULL,
-                url: jsonField(issue, 'url') ?? JSON_NULL,
-                repository: `${requireString(jsonField(jsonField(owning, 'owner'), 'login'), 'issue.repository.owner.login')}/${requireString(jsonField(owning, 'name'), 'issue.repository.name')}`,
-            },
-        };
     }
     /**
     プロジェクトアイテムで値が入っている単一選択フィールドの ID を取る。アイテムが見つからなければ空
