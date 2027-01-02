@@ -8,8 +8,9 @@ import { Given, Then, When } from '@cucumber/cucumber'
 import { parse } from 'yaml'
 
 import type { ScenarioRecord } from '../../../scenario-runs/src/domain/record.ts'
+import { recordPath } from '../../../scenario-runs/src/domain/projects.ts'
 import { writeScenarioRecord } from '../../../scenario-runs/src/infra/files.ts'
-import { AT_10, AT_11, blobOf, commitAll, createSkillRepository, evalRunRecord, git, mergeRecordsOfTwoPulls, PR_SKILL, WORKFLOW_FEATURES, write } from '../../../scenario-runs/features/steps/run-records.ts'
+import { AT_10, AT_11, blobOf, commitAll, createSkillRepository, evalRunRecord, git, mergeRecordsOfTwoPulls, PR_FEATURE, PR_SCENARIO_ID, PR_SKILL, WORKFLOW_FEATURES, write } from '../../../scenario-runs/features/steps/run-records.ts'
 import { featureRun, REPO_ROOT } from '../../../scenario-runs/features/steps/feature-run.ts'
 import type { FeatureRun } from '../../../scenario-runs/features/steps/feature-run.ts'
 import type { CiWorld } from './world.ts'
@@ -359,9 +360,8 @@ Then('再実行の残ったシナリオに、w-pr の @eval のシナリオが�
   if (JSON.stringify(lines) !== JSON.stringify(['なし'])) throw new Error(`pecot-workflow の下の行が「なし」ではありません: ${JSON.stringify(lines)}`)
 })
 
-// 記録のファイルの名前は <実行の日時>-<commit の先頭 7 桁>-<要件の番号>-<シナリオの番号>.json
 function recordFile(executedAt: string, commit: string): string {
-  return `${WORKFLOW_FEATURES}/runs/pw-skill-pr/${executedAt.replaceAll(/[-:.]/gu, '')}-${commit.repeat(7)}-001-001.json`
+  return recordPath(PR_FEATURE, PR_SCENARIO_ID, executedAt, commit.repeat(40))
 }
 
 // リリースの commit（版の tag）に残った記録のファイル
