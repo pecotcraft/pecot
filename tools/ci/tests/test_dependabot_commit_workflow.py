@@ -278,10 +278,10 @@ def test_commit_workflow_creates_version_plans_before_commit() -> None:
 
     with then_step("version plan の作成が commit の前にあることを確かめる"):
         assert re.fullmatch(
-            r'node\s+tools/nx-release/src/dependabot-plans\.js --pr "\$PR_NUMBER".*',
+            r'node\s+tools/ci/bin/dependabot-plans\.cjs --pr "\$PR_NUMBER".*',
             plans["run"],
         )
-        assert (_REPO_ROOT / "tools/nx-release/src/dependabot-plans.js").is_file()
+        assert (_REPO_ROOT / "tools/ci/bin/dependabot-plans.cjs").is_file()
         assert _step_index(steps, "Create version plans") < _step_index(
             steps, "Commit generated files"
         )

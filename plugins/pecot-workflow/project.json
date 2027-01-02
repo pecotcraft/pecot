@@ -462,7 +462,7 @@
   },
   "release": {
     "version": {
-      "versionActions": "./tools/nx-release/src/version-actions.js",
+      "versionActions": "./tools/ci/src/release/version-actions.cjs",
       "manifestRootsToUpdate": [{ "path": "{projectRoot}/.claude-plugin" }]
     }
   }

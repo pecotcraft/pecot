@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
-  "description": "ボードを同期する Lambda と、CI・リリース・ドキュメントサイトの処理のシナリオの step 定義が使用する依存。配布しない。",
+  "description": "ボードを同期する Lambda とリリースの処理、CI・リリース・ドキュメントサイトの処理のテストとシナリオの step 定義が使用する依存。配布しない。",
   "type": "module",
   "engines": {
     "node": "^24.24.0 || >=26.15.1"
@@ -15,7 +15,7 @@
     }
   },
   "scripts": {
-    "lint": "node ../scenario-runs/bin/tsc.mjs --noEmit -p tsconfig.json && eslint --max-warnings=0 features"
+    "lint": "node ../scenario-runs/bin/tsc.mjs --noEmit -p tsconfig.json && node ../scenario-runs/bin/tsc.mjs -p tsconfig.release.json && eslint --max-warnings=0 features src/release bin/dependabot-plans.cjs tests/*.test.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-sqs": "3.1200.0",
@@ -26,6 +26,7 @@
     "@eslint/js": "^10.0.1",
     "@stylistic/eslint-plugin": "^5.10.0",
     "@types/node": "^26.6.11",
+    "@vitest/eslint-plugin": "^1.6.28",
     "allure-cucumberjs": "3.15.0",
     "esbuild": "^0.28.2",
     "eslint": "^10.15.0",
@@ -37,11 +38,13 @@
     "eslint-plugin-security": "^4.2.1",
     "eslint-plugin-unicorn": "^79.0.0",
     "eslint-plugin-unused-imports": "^4.4.1",
+    "globals": "^17.14.0",
     "playwright": "^1.65.0",
     "tsx": "^4.23.15",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "^8.74.0",
     "typescript7": "npm:typescript@^7.0.2",
+    "vitest": "^5.1.2",
     "yaml": "2.9.1"
   }
 }

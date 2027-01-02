@@ -96,7 +96,6 @@
       "{workspaceRoot}/libs/**/project.json",
       "{workspaceRoot}/packages/**/project.json",
       "{workspaceRoot}/tools/**/project.json",
-      "{workspaceRoot}/tools/nx-release/project.json",
       "{workspaceRoot}/libs/*/package.json",
       "{workspaceRoot}/packages/*/package.json",
       "{workspaceRoot}/tools/*/package.json",

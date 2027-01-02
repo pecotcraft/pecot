@@ -10,8 +10,8 @@ import { givenStepSync, thenStepSync, whenStep } from "../../living-docs/src/vit
 
 // src は CommonJS なので、Node の require で読む。
 const require = createRequire(import.meta.url);
-const { PecotVersionActions } = require("../src/version-actions");
-const { PecotPackageVersionActions } = require("../src/package-version-actions");
+const { PecotVersionActions } = require("../src/release/version-actions.cjs");
+const { PecotPackageVersionActions } = require("../src/release/package-version-actions.cjs");
 
 // 親クラスの init() を通さず、manifestsToUpdate と projectGraphNode だけを持つ
 // インスタンスを作る（本番では init() がこの 2 つを埋める）。
@@ -303,7 +303,7 @@ test("libs/text-rules: init() が実体の package.json に展開する", async 
 
 // --- release の依存（readDependencies） ---
 
-const { PecotActionsVersionActions } = require("../src/actions-version-actions");
+const { PecotActionsVersionActions } = require("../src/release/actions-version-actions.cjs");
 
 const PROJECT_GRAPH = {
   dependencies: {

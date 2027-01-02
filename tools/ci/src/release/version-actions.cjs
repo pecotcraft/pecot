@@ -5,7 +5,7 @@
 // package.json の version は bump しない。Node の CLI は配布物の plugin.json から版を読むため。
 
 const path = require("node:path");
-const { afterAllProjectsVersioned } = require("./prune-run-records");
+const { afterAllProjectsVersioned } = require("./prune-run-records.cjs");
 const { VersionActions } = require("nx/release");
 
 /** @typedef {import("@nx/devkit").Tree} Tree */

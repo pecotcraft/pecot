@@ -481,8 +481,8 @@ function changedGeneratedGroups(repoDir, base, head, worktree) {
 }
 
 const USAGE =
-  "使い方: dependabot-plans.js --pr <N> --base <ref> [--head <ref>] [--dry-run] | " +
-  "dependabot-plans.js --check --base <ref> [--head <ref>]";
+  "使い方: dependabot-plans.cjs --pr <N> --base <ref> [--head <ref>] [--dry-run] | " +
+  "dependabot-plans.cjs --check --base <ref> [--head <ref>]";
 
 /**
  * base..head で足された dependabot の plan が覆う group。plan の中身は head の commit から読む。
@@ -526,7 +526,7 @@ function optionValue(argv, i) {
  * @returns {Promise<number>} 終了コード
  */
 async function main(options = {}) {
-  const toolsRoot = options.toolsRoot ?? path.resolve(__dirname, "../../..");
+  const toolsRoot = options.toolsRoot ?? path.resolve(__dirname, "../../../..");
   const out = options.stdout ?? ((line) => console.log(line));
   const err = options.stderr ?? ((line) => console.error(line));
   const argv = options.argv ?? process.argv.slice(2);
@@ -668,9 +668,3 @@ async function main(options = {}) {
 }
 
 module.exports = { GROUP_PATHS, GENERATED_PATHS, groupOf, parseCommit, resolveGroups, renderPlan, main };
-
-if (require.main === module) {
-  main().then((code) => {
-    process.exitCode = code;
-  });
-}

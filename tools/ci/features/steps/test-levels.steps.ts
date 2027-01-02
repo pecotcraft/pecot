@@ -14,7 +14,7 @@ const BASE = 'a'.repeat(40)
 const FAILED = 'c'.repeat(40)
 const HEAD = 'b'.repeat(40)
 const CUCUMBER = path.join(REPOSITORY, 'node_modules/@cucumber/cucumber/bin/cucumber.js')
-const PROJECT_FILES = ['tools/ci/project.json', 'tools/nx-release/project.json', 'plugins/pecot-tools/project.json', 'plugins/pecot-workflow/project.json']
+const PROJECT_FILES = ['tools/ci/project.json', 'tools/scenario-runs/project.json', 'plugins/pecot-tools/project.json', 'plugins/pecot-workflow/project.json']
 const PROJECT_PATTERNS = '.claude/skills/project.json .githooks/project.json libs/*/project.json packages/*/project.json tools/*/project.json plugins/*/project.json'
 // 呼び出し元の CI の job の変数で、結果が変わらないようにする
 const JOB_VARIABLES = ['NX_BASE', 'NX_HEAD', 'NO_PREV', 'PECOT_NX_LANE', 'PECOT_NX_CI', 'PECOT_CI_NX_CACHE', 'NX_SKIP_NX_CACHE', 'NX_SELF_HOSTED_REMOTE_CACHE_SERVER', 'NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN']
@@ -78,19 +78,19 @@ function createWorkspace(world: CiWorld): string {
   const cucumber = `node ${CUCUMBER} --config features/cucumber.mjs`
   const outside = 'node tools/scenario-runs/bin/test-features.mjs --project'
   project('tools/ci/project.json', 'ci', { 'test-features': commandTarget(`${cucumber} --tags 'not @github'`, ['{projectRoot}/bin/**/*', '{projectRoot}/features/**/*'], 'tools/ci') })
-  project('tools/nx-release/project.json', 'nx-release', {
-    'test-lib': commandTarget('echo test-lib', ['{projectRoot}/src/**/*'], 'tools/nx-release'),
-    'test-features': commandTarget(cucumber, ['{projectRoot}/src/**/*', '{projectRoot}/features/**/*'], 'tools/nx-release'),
+  project('tools/scenario-runs/project.json', 'scenario-runs', {
+    'test-lib': commandTarget('echo test-lib', ['{projectRoot}/src/**/*'], 'tools/scenario-runs'),
+    'test-features': commandTarget(cucumber, ['{projectRoot}/src/**/*', '{projectRoot}/features/**/*'], 'tools/scenario-runs'),
   })
   project('plugins/pecot-tools/project.json', 'pecot-tools', { 'test-features-aws': commandTarget(`${outside} pecot-tools`, ['{projectRoot}/cli/src/**/*', pickles('plugins/pecot-tools/features')], '.') })
   project('plugins/pecot-workflow/project.json', 'pecot-workflow', { 'test-features-github': commandTarget(`${outside} pecot-workflow`, ['{projectRoot}/cli/src/**/*', pickles('plugins/pecot-workflow/features')], '.') })
   const both = feature({ システムテストのシナリオ: '@system', システム統合テストのシナリオ: '@system-integration' })
   writeFile(path.join(repository, 'tools/ci/features/sample.feature'), both)
-  writeFile(path.join(repository, 'tools/nx-release/features/sample.feature'), both)
+  writeFile(path.join(repository, 'tools/scenario-runs/features/sample.feature'), both)
   writeFile(path.join(repository, 'plugins/pecot-tools/features/sample.feature'), both)
   writeFile(path.join(repository, 'plugins/pecot-workflow/features/sample.feature'), both)
   writeCucumber(world, path.join(repository, 'tools/ci/features'))
-  for (const file of ['tools/ci/bin/tool.sh', 'tools/nx-release/src/index.ts', 'plugins/pecot-tools/cli/src/index.ts', 'plugins/pecot-workflow/cli/src/index.ts']) writeFile(path.join(repository, file), 'v1\n')
+  for (const file of ['tools/ci/bin/tool.sh', 'tools/scenario-runs/src/index.ts', 'plugins/pecot-tools/cli/src/index.ts', 'plugins/pecot-workflow/cli/src/index.ts']) writeFile(path.join(repository, file), 'v1\n')
   Object.assign(world.environment, {
     NX_DAEMON: 'false',
     NX_CACHE_DIRECTORY: path.join(world.directory, 'nx-state/cache'),
@@ -178,13 +178,13 @@ Given(literal('PR が、`pecot-workflow:test-features-github` のシステム統
   this.values.set('BASE', BASE)
 })
 
-Given('マージキューの PR が、リリースのバージョンを更新する処理を変更している', function (this: CiWorld) {
-  changedBetween(this, BASE, HEAD, ['tools/nx-release/src/index.ts'])
+Given('マージキューの PR が、シナリオの実行を記録する処理を変更している', function (this: CiWorld) {
+  changedBetween(this, BASE, HEAD, ['tools/scenario-runs/src/index.ts'])
   this.values.set('BASE', BASE)
 })
 
-Given(literal('`nx-release:test-features` のシナリオが、すべてシステム統合テストになっている'), function (this: CiWorld) {
-  writeFile(path.join(workspace(this).repository, 'tools/nx-release/features/sample.feature'), feature({ システム統合テストのシナリオ: '@system-integration' }))
+Given(literal('`scenario-runs:test-features` のシナリオが、すべてシステム統合テストになっている'), function (this: CiWorld) {
+  writeFile(path.join(workspace(this).repository, 'tools/scenario-runs/features/sample.feature'), feature({ システム統合テストのシナリオ: '@system-integration' }))
 })
 
 // 失敗した実行の commit は、nx-set-shas の base にならない。base は、最後に成功した実行の commit のままになる

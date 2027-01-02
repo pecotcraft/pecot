@@ -567,11 +567,11 @@ def test_affected_uses_task_level_selection() -> None:
         assert "legacy" not in nx_json.get("affected", {})
 
 
-@allure.title("nx-release のテストは、入っている nx の版を入力として読む")
-def test_nx_release_test_reads_the_installed_nx_version() -> None:
-    """`tools/nx-release/project.json` の `test-lib` の inputs のテストです。`package-lock.json` を含まず、`nx/package.json` を読む runtime と、`runtime` および `env` が含まれることを確認します。"""
-    with given_step("nx-release の project.json がある"):
-        project_json = _REPO_ROOT / "tools" / "nx-release" / "project.json"
+@allure.title("ci の test-lib は、入っている nx の版を入力として読む")
+def test_ci_lib_lane_reads_the_installed_nx_version() -> None:
+    """`tools/ci/project.json` の `test-lib` の inputs のテストです。`package-lock.json` を含まず、`nx/package.json` を読む runtime が含まれることを確認します。共通の入力の `githooksTestGlobals` に、`runtime` と `env` が含まれることも確認します。"""
+    with given_step("ci の project.json がある"):
+        project_json = _REPO_ROOT / "tools" / "ci" / "project.json"
     with when_step("test-lib の inputs を読む"):
         data = json.loads(project_json.read_text("utf-8"))
         inputs = data["targets"]["test-lib"]["inputs"]
@@ -579,5 +579,7 @@ def test_nx_release_test_reads_the_installed_nx_version() -> None:
         assert "{workspaceRoot}/package-lock.json" not in inputs
         runtimes = [i["runtime"] for i in inputs if isinstance(i, dict) and "runtime" in i]
         assert any("nx/package.json" in command for command in runtimes), inputs
-        assert "runtime" in inputs
-        assert "env" in inputs
+        shared = json.loads(_NX_JSON.read_text("utf-8"))["namedInputs"]["githooksTestGlobals"]
+        assert "githooksTestGlobals" in inputs
+        assert "runtime" in shared
+        assert "env" in shared

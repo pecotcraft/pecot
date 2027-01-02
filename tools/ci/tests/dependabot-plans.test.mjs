@@ -12,9 +12,9 @@ import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from "
 
 // src は CommonJS なので、Node の require で読む。
 const require = createRequire(import.meta.url);
-const { GROUP_PATHS, parseCommit, resolveGroups, renderPlan, main } = require("../src/dependabot-plans");
-const realCommits = require("./_fixtures/dependabot-real.json");
-const squashCommits = require("./_fixtures/dependabot-squash.json");
+const { GROUP_PATHS, parseCommit, resolveGroups, renderPlan, main } = require("../src/release/dependabot-plans.cjs");
+const realCommits = require("./fixtures/dependabot-real.json");
+const squashCommits = require("./fixtures/dependabot-squash.json");
 
 const PRN = (commit) => Number(/\(#(\d+)\)\s*$/.exec(commit.subject)?.[1]);
 const TOOLS_ROOT = path.resolve(import.meta.dirname, "../../..");
@@ -591,7 +591,7 @@ test("誤った引数の組み合わせは、使い方を出してコード 2 �
   thenStepSync("どの組み合わせも使い方を出して 2 で終わる", () => {
     for (const { argv, result } of invalid) {
       assert.equal(result.code, 2, argv.join(" "));
-      assert.match(result.errors.join("\n"), /使い方: dependabot-plans\.js/);
+      assert.match(result.errors.join("\n"), /使い方: dependabot-plans\.cjs/);
     }
   });
 });

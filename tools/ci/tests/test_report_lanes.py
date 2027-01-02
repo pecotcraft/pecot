@@ -47,8 +47,6 @@ _INCLUDED = [
     "ja-writing:test-lib",
     "living-docs:test-features",
     "living-docs:test-lib",
-    "nx-release:test-features",
-    "nx-release:test-lib",
     "pecot-actions:test-features",
     "pecot-actions:test-features-github",
     "pecot-actions:test-lib",

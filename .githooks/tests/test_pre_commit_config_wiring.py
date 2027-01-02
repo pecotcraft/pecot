@@ -261,7 +261,7 @@ _IGNORED_TEXT_PATHS = [
     "plugins/pecot-visual/CHANGELOG.md",
     "plugins/pecot-workflow/cli/tests/parity/golden/pr-create-ok.json",
     "libs/workflow-core/tests/python-output/sections.json",
-    "tools/nx-release/tests/_fixtures/dependabot-real.json",
+    "tools/ci/tests/fixtures/dependabot-real.json",
     ".specify/templates/spec-template.md",
     ".claude/skills/speckit-plan/SKILL.md",
     ".claude/skills/speckit-notes.md",
@@ -275,7 +275,7 @@ _KEPT_TEXT_PATHS = [
     "plugins/pecot-workflow/docs-guide.md",
     "plugins/pecot-workflow/cli/tests/parity/run.ts",
     "plugins/pecot-workflow/cli/src/python-output/x.ts",
-    "tools/nx-release/tests/dependabot-plans.test.mjs",
+    "tools/ci/tests/dependabot-plans.test.mjs",
     "plugins/pecot-workflow/specs/x.md",
 ]
 

@@ -6,10 +6,10 @@
  * 前のパス（actions/<処理>）で指す行は、パスも packages/pecot-actions/<処理> に書き換える。書き換えた後の版には、前のパスが無い。
  * ワークフローは 2 か所にある。正は packages/pecot-actions/workflows/、プラグインが配る写しは plugins/pecot-workflow/cli/workflows/。
  *
- * リグレッションテスト: `tools/nx-release/tests/actions-version-actions.test.mjs`。
+ * リグレッションテスト: `tools/ci/tests/actions-version-actions.test.mjs`。
  */
 
-const { PecotPackageVersionActions, afterAllProjectsVersioned } = require("./package-version-actions");
+const { PecotPackageVersionActions, afterAllProjectsVersioned } = require("./package-version-actions.cjs");
 
 /** @typedef {import("@nx/devkit").Tree} Tree */
 

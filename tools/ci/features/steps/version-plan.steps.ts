@@ -5,6 +5,7 @@ import path from 'node:path'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
+import { findPull } from './dependabot-pull.ts'
 import type { CiWorld } from './world.ts'
 import { commitFile, git, REPOSITORY, runScript, writeFile } from './world.ts'
 
@@ -31,7 +32,9 @@ Given('PR が、pecot-tools の配布物のソースコードを変更してい�
 })
 
 Given('PR に、version plan が無い', function (this: CiWorld) {
-  assert.equal(git(repository(this), ['ls-files', '.nx/version-plans']), '')
+  // Dependabot の PR のファイルは、When がリポジトリに書き込む
+  const files = findPull(this)?.latest.keys().toArray() ?? git(repository(this), ['ls-files']).split('\n')
+  assert.deepEqual(files.filter(file => file.startsWith('.nx/version-plans/')), [])
 })
 
 When('GitHub が、PR の version plan の確認を開始する', function (this: CiWorld) {

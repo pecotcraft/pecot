@@ -17,3 +17,6 @@ component tests/test_root_package_manifest.py
 component tests/test_ruleset_main.py
 component tests/test_tsc_mjs_consistency.py
 component tests/test_workflow_checkouts.py
+component tests/actions-version-actions.test.mjs
+component tests/version-actions.test.mjs
+system-integration tests/prune-run-records.test.mjs

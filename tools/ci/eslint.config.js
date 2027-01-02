@@ -9,22 +9,58 @@ import unicorn from 'eslint-plugin-unicorn'
 import { configs as regexpConfigs } from 'eslint-plugin-regexp'
 import security from 'eslint-plugin-security'
 import stylistic from '@stylistic/eslint-plugin'
+import vitest from '@vitest/eslint-plugin'
+import globals from 'globals'
+
+import { describeTitleConfig } from '../living-docs/src/eslint/describe-title.ts'
+import { scenarioStepsConfig } from '../living-docs/src/eslint/scenario-steps.ts'
+import { tableKeyConfig } from '../living-docs/src/eslint/table-key.ts'
+import { testDescriptionConfig } from '../living-docs/src/eslint/test-description.ts'
+
+const releaseFiles = ['src/release/**/*.cjs', 'bin/*.cjs']
+const testFiles = ['tests/*.test.mjs']
+const JA = String.raw`[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]`
+const NO_JA = '題に日本語が無い（.claude/rules/test-titles.md）'
+const KUTEN = '題が句点で終わる（.claude/rules/test-titles.md）'
 
 export default defineConfig(
   { ignores: ['node_modules/**', 'test-results/**'] },
   js.configs.recommended,
-  ...tsConfigs.strictTypeChecked,
-  ...tsConfigs.stylisticTypeChecked,
-  importX.flatConfigs.recommended,
-  importX.flatConfigs.typescript,
-  promise.configs['flat/recommended'],
-  n.configs['flat/recommended'],
-  unicorn.configs.recommended,
-  regexpConfigs['flat/recommended'],
-  security.configs.recommended,
-  stylistic.configs.recommended,
+  { files: releaseFiles, languageOptions: { sourceType: 'commonjs', globals: globals.node } },
   {
-    files: ['**/*.ts'],
+    files: testFiles,
+    languageOptions: { globals: globals.node },
+    plugins: { vitest },
+    rules: {
+      ...vitest.configs.recommended.rules,
+      'vitest/valid-title': ['error', {
+        mustMatch: { it: [JA, NO_JA], test: [JA, NO_JA] },
+        mustNotMatch: { it: ['。$', KUTEN], test: ['。$', KUTEN] },
+      }],
+    },
+  },
+  // ci は定義書を持たないので、tests/interface/ に describe を足すと、どの題も止まる
+  describeTitleConfig([]),
+  tableKeyConfig(testFiles),
+  testDescriptionConfig(testFiles),
+  scenarioStepsConfig(testFiles),
+  {
+    files: ['features/**'],
+    extends: [
+      tsConfigs.strictTypeChecked,
+      tsConfigs.stylisticTypeChecked,
+      importX.flatConfigs.recommended,
+      importX.flatConfigs.typescript,
+      promise.configs['flat/recommended'],
+      n.configs['flat/recommended'],
+      unicorn.configs.recommended,
+      regexpConfigs['flat/recommended'],
+      security.configs.recommended,
+      stylistic.configs.recommended,
+    ],
+  },
+  {
+    files: ['features/**/*.ts'],
     languageOptions: {
       parserOptions: {
         projectService: true,
@@ -56,7 +92,7 @@ export default defineConfig(
     rules: { 'n/hashbang': 'off' },
   },
   {
-    files: ['**/*.js', '**/*.mjs'],
+    files: ['features/**/*.js', 'features/**/*.mjs'],
     ...tsConfigs.disableTypeChecked,
   },
 )
