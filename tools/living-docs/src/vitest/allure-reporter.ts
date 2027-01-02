@@ -12,7 +12,7 @@ const OS_RELEASE_FILES = ['/etc/os-release', '/usr/lib/os-release'] as const
 const OS_RELEASE_LINE = /^(?<name>\w+)=(?<quote>["']?)(?<value>.*)\k<quote>$/u
 const OS_RELEASE_ESCAPE = /\\([\\$"'`])/gu
 
-// テストレベルの表を、reporter を作り直しても読み直さないように、1 つを使い回す。
+// テストのファイルのタグと機能を、reporter を作り直しても読み直さないように、1 つを使い回す。
 const LABELS_LISTENER = reportLabelsListener()
 
 // Python の platform.freedesktop_os_release() と同じ読み方にする。外側のクオートを外し、5 つの記号のエスケープを外す。

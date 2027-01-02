@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // Chromium の置き場の判定と、取得のコマンドの実行のコンポーネント統合テスト。代わりの CLI を起動し、ダウンロードはしない。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは mkdtemp で作った一時ディレクトリ配下のみ */

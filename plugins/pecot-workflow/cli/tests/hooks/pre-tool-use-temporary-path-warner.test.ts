@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはケースの一時ディレクトリ配下のみ */
 // pre-tool-use/tmp-path-warner.sh のテスト。Bash コマンド中の /tmp/ の利用を検知し、.pecot/work/ へ誘導する。
 import { mkdirSync } from 'node:fs'

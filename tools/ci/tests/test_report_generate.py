@@ -26,7 +26,7 @@ import git_double  # noqa: E402
 from attach import run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
-pytestmark = allure.feature("CI-WORKFLOW-TEST_REPORT")
+pytestmark = [allure.feature("CI-WORKFLOW-TEST_REPORT"), pytest.mark.component_integration]
 
 _REPO = Path(__file__).resolve().parents[3]
 _CONFIG = _REPO / "tools/ci/src/test_report/allurerc.mjs"

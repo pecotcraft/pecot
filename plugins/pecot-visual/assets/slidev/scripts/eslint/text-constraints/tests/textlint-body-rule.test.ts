@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { test, afterEach } from 'vitest';
 import { Linter } from 'eslint';
 import markdown from '@eslint/markdown';

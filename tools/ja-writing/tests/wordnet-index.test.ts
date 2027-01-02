@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 import { execFile } from 'node:child_process'
 import { readFile, rm } from 'node:fs/promises'
 import path from 'node:path'

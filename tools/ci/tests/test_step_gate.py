@@ -20,6 +20,7 @@ _GATE = _REPO / "tools/ci/src/test_report/step-gate.sh"
 pytestmark = [
     allure.feature("CI-WORKFLOW-TEST_REPORT"),
     pytest.mark.skipif(shutil.which("pnpm") is None, reason="pnpm が要る"),
+    pytest.mark.component_integration,
 ]
 
 

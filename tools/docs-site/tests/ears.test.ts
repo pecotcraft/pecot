@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 import { hasJapanese, isPatternMatch } from '../src/domain/ears.js'
 import type { Pattern } from '../src/domain/schema.js'

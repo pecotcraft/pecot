@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはケースの一時ディレクトリ配下のみ */
 // 名前空間なしのスキル名が届く Skill 入力のテスト。
 // 名前空間なしの名前は、自プラグインの skills/<名前>/SKILL.md が実在するときだけ自プラグインのスキルとして扱う。

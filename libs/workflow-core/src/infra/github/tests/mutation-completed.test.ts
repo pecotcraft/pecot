@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- GitHubClient は内部の状態を持つ */
 // 変更の完了の後に一時的なエラーが返ったときの、再送の前の確認のテスト。
 import { describe, expect, it, vi } from 'vitest'

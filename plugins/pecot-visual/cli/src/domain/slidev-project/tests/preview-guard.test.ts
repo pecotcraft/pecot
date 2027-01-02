@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // 生成した vite.config.ts が、開発サーバに届く要求のうち、どれを Slidev の処理に渡すかを固定する。
 
 /* eslint-disable security/detect-non-literal-fs-filename */

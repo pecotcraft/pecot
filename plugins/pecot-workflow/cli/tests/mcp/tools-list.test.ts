@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // tools/list が、TOOLS の全ツールと定義書の入力に一致し、入力の検証の誤りがコマンドを呼ばずに返ることを確かめる。
 import { readFileSync } from 'node:fs'
 import path from 'node:path'

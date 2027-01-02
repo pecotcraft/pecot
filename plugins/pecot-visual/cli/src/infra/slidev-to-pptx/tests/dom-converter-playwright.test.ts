@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // @vitest-environment jsdom
 /* eslint-disable unicorn/name-replacements -- jsdom で変換し tmpdir へ書く */
 import { mkdtemp, readFile, rm } from 'node:fs/promises'

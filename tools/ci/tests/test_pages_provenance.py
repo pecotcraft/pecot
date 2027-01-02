@@ -25,7 +25,7 @@ from provenance import (  # noqa: E402
     run_kind,
 )
 
-pytestmark = allure.feature("CI-WORKFLOW-DOCS_SITE")
+pytestmark = [allure.feature("CI-WORKFLOW-DOCS_SITE"), pytest.mark.component]
 
 REPO = "pecotcraft/pecot"
 API = "https://api.github.com/repos"

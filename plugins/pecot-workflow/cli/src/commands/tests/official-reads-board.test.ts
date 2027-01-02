@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 公式の GitHub MCP の、ボードのアイテムの読み取りの結果を写す関数の振る舞い。
 import { describe, expect, it } from 'vitest'
 

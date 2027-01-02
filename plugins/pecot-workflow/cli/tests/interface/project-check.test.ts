@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 読み取りの結果の形の値は readonly にしない */
 // project_check の、.feature のシナリオに無い細部を、MCP のツールの結果で確かめる。読み取りは公式の GitHub MCP の結果の形で渡す。
 import { describe, expect, it } from 'vitest'

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // computeEnvHash / computeSlideHash の純関数検証（実データ形式の slides.md を @slidev/parser で分解して確かめる）。
 // 対象モジュールと同じく、manifest の鍵 `envHash` と同じ名前を使うため name-replacements を disable する。
 /* eslint-disable unicorn/name-replacements */

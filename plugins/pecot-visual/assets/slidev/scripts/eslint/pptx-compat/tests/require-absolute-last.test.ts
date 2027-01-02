@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { RuleTester } from 'eslint';
 import * as vueParser from 'vue-eslint-parser';
 import requireAbsoluteLast from '../lib/rules/require-absolute-last.ts';

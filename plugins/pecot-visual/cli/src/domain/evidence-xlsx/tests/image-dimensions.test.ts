@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 
 import { readImageDimensions } from '../image-dimensions.js'

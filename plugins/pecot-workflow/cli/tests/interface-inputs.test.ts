@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 定義書の入力名の決まり。入力に dry_run を持たない。1 つの対象を指す入力名は 1 つだけにする
 import { readFileSync } from 'node:fs'
 import path from 'node:path'

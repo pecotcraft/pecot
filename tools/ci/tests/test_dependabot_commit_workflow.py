@@ -10,10 +10,11 @@ import re
 from pathlib import Path
 
 import allure
+import pytest
 import yaml
 from scenario import given_step, then_step, when_step
 
-pytestmark = allure.feature("CI-COMMAND-DEPENDABOT_PLANS")
+pytestmark = [allure.feature("CI-COMMAND-DEPENDABOT_PLANS"), pytest.mark.component]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _SCRIPT = "tools/ci/bin/sync-playwright-deps.mjs"

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 文章規則のパッケージを import するのが infra/text-lint.ts だけであることを確かめる。
 // 配布ツリーは、その 1 か所の import 式を同梱した実体へ書き換えるため。
 

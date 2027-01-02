@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 import { execFileSync } from 'node:child_process'
 import { cp, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'

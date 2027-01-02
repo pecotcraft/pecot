@@ -37,29 +37,9 @@ allure_result_now_ms() {
     fi
 }
 
-# allure_result_layer <相対パス> <リポのルート>: project の root の test-levels.txt で当たる規則のうち、パスの長いもののテストレベルを印字する。
+# allure_result_layer <ファイル>: bats のファイルのタグ（# bats file_tags=）のうち、区分（feature: など）の無いテストレベルのタグを印字する。
 allure_result_layer() {
-    local rel="$1" root="$2" dir project="" layer path best="" best_len=-1
-    dir="$(dirname "$rel")"
-    while [ "$dir" != . ] && [ "$dir" != / ]; do
-        if [ -f "$root/$dir/project.json" ]; then
-            project="$dir"
-            break
-        fi
-        dir="$(dirname "$dir")"
-    done
-    [ -n "$project" ] && [ -f "$root/$project/test-levels.txt" ] || return 0
-    rel="${rel#"$project"/}"
-    while read -r layer path _; do
-        [ -n "$path" ] && [[ "$layer" != \#* ]] || continue
-        if [ "$rel" = "$path" ] || { [[ "$path" == */ ]] && [[ "$rel" == "$path"* ]]; }; then
-            if [ "${#path}" -gt "$best_len" ]; then
-                best="$layer"
-                best_len="${#path}"
-            fi
-        fi
-    done < "$root/$project/test-levels.txt"
-    printf '%s' "$best"
+    printf '%s' "$(sed -nE 's/^# bats file_tags=(.*,)?[[:space:]]*([a-z-]+)[[:space:]]*(,.*)?$/\2/p' "$1" 2> /dev/null | head -n 1)"
 }
 
 # allure_result_feature <ファイル>: bats のファイルのタグ（# bats file_tags=feature:<機能の識別子>）から、機能の識別子を印字する。

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
 // コマンドが error の行を出して止める処理（stopWith・requireActiveConfig・requireConfigFor）のテスト。
 import { mkdirSync, writeFileSync } from 'node:fs'

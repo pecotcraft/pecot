@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 一時ディレクトリを作成する helper（tests/_helpers/temporary-directory.ts）の契約。
 
 import { rmSync, statSync } from 'node:fs'

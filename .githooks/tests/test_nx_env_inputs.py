@@ -14,7 +14,7 @@ import allure
 import pytest
 from scenario import given_step, then_step, when_step
 
-pytestmark = allure.feature("GITHOOKS-HOOK-REPOSITORY_LAYOUT")
+pytestmark = [allure.feature("GITHOOKS-HOOK-REPOSITORY_LAYOUT"), pytest.mark.component]
 
 # parents[0]=tests, [1]=.githooks, [2]=リポルート。
 _REPO_ROOT = Path(__file__).resolve().parents[2]

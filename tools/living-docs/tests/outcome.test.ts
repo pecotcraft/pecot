@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 import { explains } from '../src/vitest/explains.js'
 import { testFeature } from '../src/vitest/test-feature.js'

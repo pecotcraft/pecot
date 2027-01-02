@@ -31,7 +31,7 @@ if str(_PAGES_SITE) not in sys.path:
 
 from release_sources import units as release_units  # noqa: E402
 
-pytestmark = allure.feature("CI-WORKFLOW-TEST_REPORT")
+pytestmark = [allure.feature("CI-WORKFLOW-TEST_REPORT"), pytest.mark.component_integration]
 
 _INCLUDED = [
     "ci:test-features",
@@ -467,8 +467,8 @@ def test_missing_file_stops(tmp_path: Path) -> None:
         assert result.stderr.startswith("ERROR: ")
 
 
-def _declared_system_integration_tests() -> tuple[set[str], set[str]]:
-    """project.json の systemIntegrationTests が宣言するファイルと、宣言したのに PECOT_TEST_LEVELS が inputs に無い target。"""
+def _targets_without_level_range() -> set[str]:
+    """systemIntegrationTests を宣言したのに、PECOT_TEST_LEVELS が inputs に無い target。"""
     files = subprocess.run(
         [
             "git",
@@ -485,39 +485,24 @@ def _declared_system_integration_tests() -> tuple[set[str], set[str]]:
         text=True,
         check=True,
     ).stdout.split()
-    declared: set[str] = set()
     without_env: set[str] = set()
     for file in files:
         project = json.loads((_REPO / file).read_text(encoding="utf-8"))
         for target, config in project.get("targets", {}).items():
             tests = config.get("metadata", {}).get("systemIntegrationTests", [])
-            declared |= set(tests)
             if tests and {"env": "PECOT_TEST_LEVELS"} not in config["inputs"]:
                 without_env.add(f"{project['name']}:{target}")
-    return declared, without_env
+    return without_env
 
 
 @allure.title(
-    "test-levels.txt がシステム統合テストにするファイルを、実行する target がすべて宣言する"
+    "システム統合テストのファイルを宣言する target は、PECOT_TEST_LEVELS を inputs に記載している"
 )
-def test_system_integration_files_are_declared() -> None:
-    """`.feature` でないシステム統合テストのファイルのテストです。宣言が抜けると main で実行されません。`test-levels.txt` の `system-integration` の行と、`project.json` の `systemIntegrationTests` が一致することを確認します。"""
-    with given_step("各 project の test-levels.txt と project.json がある"):
-        tables = subprocess.run(
-            ["git", "ls-files", "--", "*test-levels.txt"],
-            cwd=_REPO,
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout.split()
-    with when_step("システム統合テストの行と、宣言を集める"):
-        rows = {
-            str(PurePosixPath(table).parent / line.split()[1])
-            for table in tables
-            for line in (_REPO / table).read_text(encoding="utf-8").splitlines()
-            if line.startswith("system-integration ")
-        }
-        declared, without_env = _declared_system_integration_tests()
-    with then_step("両方の一覧が一致し、宣言した target は PECOT_TEST_LEVELS を inputs に持つ"):
-        assert declared == rows
+def test_targets_with_system_integration_files_declare_level_range() -> None:
+    """`project.json` の `systemIntegrationTests` を宣言する target のテストです。`inputs` に `PECOT_TEST_LEVELS` が無いと、範囲の違う実行の結果を nx が再利用します。宣言した target のすべてに記載があることを確認します。"""
+    with given_step("各 project の project.json がある"):
+        pass
+    with when_step("宣言があり、PECOT_TEST_LEVELS が inputs に無い target を集める"):
+        without_env = _targets_without_level_range()
+    with then_step("該当する target が無い"):
         assert without_env == set()

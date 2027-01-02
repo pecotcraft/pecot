@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 
 import { scenarioIdentity } from '../../src/domain/scenario-identity.js'

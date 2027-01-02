@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 /* eslint-disable unicorn/no-null -- 記録の JSON の eval と前回の通過率の null */
 import { describe, expect, it } from 'vitest'
 

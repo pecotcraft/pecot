@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // drawio_create のハンドラのコンポーネント統合テスト。ハンドラは deps を内部で組み立てるため、実 fixture・一時ディレクトリ・失敗注入 env で分岐を作る。
 // tools/list を通した契約は src/mcp/tests/contract.test.ts が持つ。文面確認の lintText は実物（辞書同梱）を使う。
 

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // infra/drawio/icons.ts の I/O 検証。実 SVG を fixture として読み込み、
 // data URI 化と path traversal 防御を確認する。
 

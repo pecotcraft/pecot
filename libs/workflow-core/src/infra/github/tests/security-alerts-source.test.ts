@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // createScanAlertSource のテスト。GitHub はサーバのテストダブル（tests/fake-github）にする。
 // 対応する Python のテストは cli/tests/core/test_security_alerts.py の list_open_alerts と preflight の判定。
 import { describe, expect, it, vi } from 'vitest'

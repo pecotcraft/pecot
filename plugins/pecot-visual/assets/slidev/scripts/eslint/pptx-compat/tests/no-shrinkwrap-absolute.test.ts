@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { RuleTester } from 'eslint';
 import * as vueParser from 'vue-eslint-parser';
 import noShrinkwrapAbsolute from '../lib/rules/no-shrinkwrap-absolute.ts';

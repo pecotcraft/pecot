@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 3 つのプラグインの MCP ツールは、仕様の structuredContent の最上位にツールの項目を置く。定義書の mcp.output で、入れ物の名前が無く、共通の項目がそろっている。
 import { readFileSync } from 'node:fs'
 import path from 'node:path'

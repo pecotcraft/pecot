@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // infra/slidev-project/fs.ts の、既存のプロジェクトの置き換えと、ディレクトリの内外の判定の test。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは mkdtemp の一時ディレクトリ配下だけ */

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // commands/slidev-project/theme.ts の unit test。fixture テーマを symlink した一時的な Slidev のプロジェクトで `slide theme` の出力を固定する。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 一時ディレクトリの組み立てのみ */

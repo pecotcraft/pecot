@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // `pecot <グループ> ...` の案内の文字列を、eslint.config.js が src で止めることを確かめる。
 // lintText に渡す filePath は実在するファイルにする（実在しないパスは typed lint が Parsing error にする）。
 import path from 'node:path'

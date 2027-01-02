@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // infra/_shared/flock.ts の unit test。chromium 取得と実行時依存の取得が使うロックの包み方について、
 // 引数の並びとフォールバックの条件（ロック待ち超過を取得失敗と誤報告しないこと）を固定する。
 

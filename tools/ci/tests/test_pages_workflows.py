@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import allure
+import pytest
 import yaml
 from scenario import given_step, then_step, when_step
 
@@ -23,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src/pages_site"))
 import previews  # noqa: E402
 import served  # noqa: E402
 
-pytestmark = allure.feature("CI-WORKFLOW-DOCS_SITE")
+pytestmark = [allure.feature("CI-WORKFLOW-DOCS_SITE"), pytest.mark.component]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _BUILD = _REPO_ROOT / ".github/workflows/pages-build.yml"

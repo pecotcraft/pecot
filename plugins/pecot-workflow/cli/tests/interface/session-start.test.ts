@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // session_start の振る舞いを、ツールをプロセス内で呼んで確かめる。
 import type * as FileSystem from 'node:fs'
 

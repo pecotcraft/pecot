@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはケースの一時ディレクトリ配下のみ */
 // pecot-dir-init.sh のテスト。新規作成、CLAUDE_PROJECT_DIR ガード、mtime ガード、冪等性、利用者が持つ hosts.json/.env を触らないことを確かめる。
 // gitignore-ensure は、コピーより前に .gitignore を更新する。

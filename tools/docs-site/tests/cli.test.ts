@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'

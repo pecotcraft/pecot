@@ -271,7 +271,7 @@ pnpm exec allure open <作業ディレクトリ>
 | `allurerc.mjs` の `categories` と、`tools/ci/tests/test_report_generate.py` の `test_real_allure_sorts_failures_into_categories_by_epic` | 規則の形（`matchers`）と当てる順、結果の無い既定の分類を出さない扱いが変わりうる |
 | `tools/ci/tests/test_report_generate.py` の `test_real_allure_shows_only_environment_values_shared_by_all_lanes`・`test_real_allure_shows_no_environment_when_no_key_is_shared` | `generate.py` の環境の情報のまとめは、Allure の読み方に頼っている。結果のディレクトリを渡した順に読み、`environment.properties` を読むたびにメタデータを置き換え、コメントだけのファイルで空にする |
 | `tools/ci/src/test_report/allure-result.sh` と、`test_bats_report.py` の `test_real_allure_reads_the_results` | bash のテストの結果のファイルは手で書いている。Allure の読み手が読む欄が変わりうる |
-| `@allurereport/web-commons` の `generateTestingPyramidChart` の `DEFAULT_LAYERS` と、`@allurereport/charts-api` の `defaultChartsConfig` の `groupBy: "layer"` | テストのピラミッドと、`layer` でまとめる時間のグラフは、`layer` の値（`test-levels.txt` のテストレベル）で集める。`allurerc.mjs` の `charts` は `defaultChartsConfig` の写しに、ピラミッドの `layers` を足したもの。既定のグラフが変わったら、`charts` も合わせる |
+| `@allurereport/web-commons` の `generateTestingPyramidChart` の `DEFAULT_LAYERS` と、`@allurereport/charts-api` の `defaultChartsConfig` の `groupBy: "layer"` | テストのピラミッドと、`layer` でまとめる時間のグラフは、`layer` の値（テストのファイルのタグのテストレベル）で集める。`allurerc.mjs` の `charts` は `defaultChartsConfig` の写しに、ピラミッドの `layers` を足したもの。既定のグラフが変わったら、`charts` も合わせる |
 
 ## 管理者の設定
 

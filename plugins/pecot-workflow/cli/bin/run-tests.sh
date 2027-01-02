@@ -113,8 +113,9 @@ if [ "$RUN_CLI" = true ]; then
     # vitest は cli の src を直接読むが、@pecot/workflow-core は libs/workflow-core/dist から読む。
     # lib の dist は、上の install の後か、nx 経由では workflow-core:build が用意する。
     echo "==> $PNPM --filter @pecot/pecot-workflow-cli run test (cli: vitest run --coverage、閾値判定)"
+    V_LEVEL_ARGS="$(bash "$PLUGIN_ROOT/../../tools/living-docs/bin/vitest-level-args.sh")"
     # shellcheck disable=SC2086
-    ( cd "$PLUGIN_ROOT" && $PNPM --filter @pecot/pecot-workflow-cli run test )
+    ( cd "$PLUGIN_ROOT" && $PNPM --filter @pecot/pecot-workflow-cli run test $V_LEVEL_ARGS )
 fi
 
 if [ "$RUN_HOOKS" = true ]; then

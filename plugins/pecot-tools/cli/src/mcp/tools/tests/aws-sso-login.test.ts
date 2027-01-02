@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // PATH を stub するため it.concurrent は使わない。ensureAwscli の memo は毎ケース捨てる。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 扱うのは mkdtemp の戻り値だけ */

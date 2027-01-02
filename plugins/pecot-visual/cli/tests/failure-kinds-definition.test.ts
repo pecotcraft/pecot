@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // 定義書の exit_status[].kind を、実装が返しうる名前と比べる。
 import { readFileSync } from 'node:fs'
 import path from 'node:path'

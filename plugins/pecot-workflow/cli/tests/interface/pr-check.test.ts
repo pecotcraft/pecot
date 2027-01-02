@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時 root 配下のみ */
 // pr_check の振る舞いを、MCP のツールの結果で確かめる。git は一時リポ（origin は bare）、設定は一時ディレクトリのファイルにする。
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- サーバのテストダブルの応答は readonly にしない */
 /* eslint-disable unicorn/no-null -- サーバのテストダブルの応答に JSON の null を使う */
 // github-ops の project-fields・project-view・project-link を確かめる。ボードは組織 acme の #3。

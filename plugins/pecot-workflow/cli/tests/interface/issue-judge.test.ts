@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable unicorn/no-null -- 結果の JSON の null と比べる */
 // issue_judge の振る舞いを、MCP のツールの結果で確かめる。GitHub は読まず、公式の MCP の読み取りを reads に渡す
 import { describe, expect, it } from 'vitest'

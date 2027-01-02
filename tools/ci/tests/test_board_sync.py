@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from attach import run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
-pytestmark = allure.feature("CI-FUNCTION-BOARD_SYNC")
+pytestmark = [allure.feature("CI-FUNCTION-BOARD_SYNC"), pytest.mark.component_integration]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _CI = _REPO_ROOT / "tools/ci"

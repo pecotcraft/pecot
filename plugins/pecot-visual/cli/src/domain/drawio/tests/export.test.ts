@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // domain/drawio/export.ts のコンポーネントテスト。icon:// の data URI 置換（件数一致）、ルートの color-scheme light 固定を pin する。
 
 import { describe, expect, it } from 'vitest'

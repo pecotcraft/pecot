@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import type { TxtDocumentNode, TxtParentNode } from '@textlint/ast-node-types'
 import { describe, expect, it } from 'vitest'
 import { givenStep, thenStepSync, whenStepSync } from '../../living-docs/src/vitest/step.ts'

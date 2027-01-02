@@ -35,7 +35,7 @@ from iface_defs import (  # noqa: E402
 )
 from site_stamp import SiteStamp, SiteStampError, site_stamp  # noqa: E402
 
-pytestmark = allure.feature("DOCS_SITE-SCREEN-DOCS_SITE")
+pytestmark = [allure.feature("DOCS_SITE-SCREEN-DOCS_SITE"), pytest.mark.component_integration]
 
 
 @pytest.fixture(autouse=True)

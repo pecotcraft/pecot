@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // ボードの Issue の判定と、列と札の動かし方。GitHub はサーバのテストダブルにする。
 import { describe, expect, it, vi } from 'vitest'
 import { givenStep, givenStepSync, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'

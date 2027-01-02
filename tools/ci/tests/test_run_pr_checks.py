@@ -33,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from attach import read_output, run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
-pytestmark = allure.feature("CI-WORKFLOW-CI")
+pytestmark = [allure.feature("CI-WORKFLOW-CI"), pytest.mark.component_integration]
 
 _STAGES = ["pre-commit", "pre-push", "manual"]
 

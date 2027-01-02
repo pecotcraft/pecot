@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 作成するのは、テストの作業場の一時ディレクトリの中だけ */
 // pr_wait の、pw-mcp-pr-wait.feature のシナリオに無い動作を、ツールをプロセス内で呼んで確かめる。GitHub はサーバのテストダブルで置き換える。
 import { execFileSync } from 'node:child_process'

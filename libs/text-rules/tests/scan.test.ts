@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 import { frontmatterOf, jsonStrings, pythonStrings, shellStrings, yamlStrings } from '../src/plugins/scan.js'
 import type { Segment } from '../src/plugins/scan.js'

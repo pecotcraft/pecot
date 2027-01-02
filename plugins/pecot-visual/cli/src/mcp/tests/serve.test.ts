@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // serve.ts と同じく Node stream の write シグネチャを模したテストダブルを扱う。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
 import { once } from 'node:events'

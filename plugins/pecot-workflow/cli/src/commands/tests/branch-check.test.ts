@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // branch_check が返す結果の文と、設定に開発ブランチが無いとき・リポジトリの名前が誤っているときの判定
 import { describe, expect, it } from 'vitest'
 

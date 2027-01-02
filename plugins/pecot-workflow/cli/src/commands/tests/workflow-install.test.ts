@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // workflow_install のコマンドだけを、ファイルの読み書きと git をテストダブルに替えて確かめる。結果の値と、エージェントに返す文を見る
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 

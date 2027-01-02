@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // テスト用テーマ 2 つ（宣言ありの with-declaration と、なしの without-declaration）の構成を固定する。後続のテストの前提。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- fixture ツリーの走査と読み込みのみ */

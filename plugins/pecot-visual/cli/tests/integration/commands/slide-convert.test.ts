@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // commands/slidev-to-pptx/convert.ts のブランチカバレッジのテスト。
 // SlidevRunner / SlidevPptxPipeline / PptxArchive / XmlEngine を DI して全 reason code を観測する。実 spawn は tests/integration/infra/ にある。
 

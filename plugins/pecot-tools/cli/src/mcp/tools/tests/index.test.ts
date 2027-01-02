@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 
 import { SSO_TOOL_NAMES } from '../../../../tests/_helpers/sso-tool-names.js'

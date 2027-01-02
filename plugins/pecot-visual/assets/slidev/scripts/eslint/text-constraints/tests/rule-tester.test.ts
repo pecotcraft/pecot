@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // max-chars / textlint を実 ESLint（RuleTester）で通すテスト。
 // mock context では、ESLint が渡す sourceCode / filename の形と markdown の root ノードの位置を通らない。
 // そのため `language: 'markdown/commonmark'` で実際に起動して、報告の messageId と行を固定する。

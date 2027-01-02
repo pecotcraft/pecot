@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 import type { z } from 'zod'
 import { issuesToFindings } from '../src/domain/issues.js'

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it, vi } from 'vitest'
 
 import type { Logger } from '../logger.js'

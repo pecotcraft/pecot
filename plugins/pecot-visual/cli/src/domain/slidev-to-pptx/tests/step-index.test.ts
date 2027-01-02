@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 
 import { slideNumberOfStepIndex, stepIndexOf } from '../step-index.js'

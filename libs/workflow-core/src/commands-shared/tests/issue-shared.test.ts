@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // issue 系のコマンドの共有関数のテスト
 import { describe, expect, it } from 'vitest'
 import { givenStepSync, outcomeOf, replay, replayAsync, settledOf, thenStep, thenStepSync, whenStep, whenStepSync } from '../../../tests/_helpers/step.js'

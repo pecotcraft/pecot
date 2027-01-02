@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // tracker-sync の source dependabot の振る舞い（PA-TRACKER-SYNC-01〜46）を、action の処理をプロセス内で呼んで確かめる。GitHub はサーバのテストダブルにする。
 import { beforeEach, describe, expect, it } from 'vitest'
 

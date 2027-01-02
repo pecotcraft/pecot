@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // 拒否（`-` 始まりの値・shorthand の項目値など）が awscli を起動せずに失敗することを固定する。
 // 応答が「-32602」「inputSchema 違反の text」「structuredContent の kind」のどの群に入るかも、ここで固定する。
 

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // infra/_shared/pnpm.ts の unit test。
 // pnpm → corepack pnpm → npx pnpm@<版>（cwd は /、--dir で対象を指す）の順と、版の読み方を固定する。
 

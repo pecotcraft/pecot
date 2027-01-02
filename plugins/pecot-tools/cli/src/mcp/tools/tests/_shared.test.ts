@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // awscli のテストダブルを PATH の先頭へ差し込み、executeAllowlisted の実行処理を検証する。
 // PATH を stub するため it.concurrent は使わない。ensureAwscli の memo は毎ケース捨てる。
 

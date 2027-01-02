@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // workflow doctor の、.feature の Rule に無い入力の扱いと項目ごとの違いを、MCP のツールをプロセス内で呼んで確かめる。設定は github-ops の workflow-doctor の結果で渡す。
 import { readFileSync } from 'node:fs'
 import path from 'node:path'

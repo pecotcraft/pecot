@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // domain/drawio/url.ts の validateWhitespaceWrap の境界値テスト（box 系判定・折り返し必須判定・preview 整形）。
 // 属性値に生の `<br/>` は書けない（XML 仕様違反）ため、`<br/>` のテストは entity 経由（`&lt;br/&gt;`）のみ。
 

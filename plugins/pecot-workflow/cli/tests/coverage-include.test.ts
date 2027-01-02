@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // vitest 5 は coverage.include が実在ファイルに当たらないと、閾値を判定せずに成功する。
 // include の空振りで、行カバレッジの閾値が判定されないまま通るのを、ここで止める。
 import { globSync } from 'node:fs'

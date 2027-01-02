@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // evidence_create のハンドラのコンポーネント統合テスト。既定 deps (実 fs) で動く成功ルートとエラー分岐を pin する。
 // tools/list に載る形は src/mcp/tests/contract.test.ts が見る。文面確認の lintText は実物（辞書同梱）を使う。
 

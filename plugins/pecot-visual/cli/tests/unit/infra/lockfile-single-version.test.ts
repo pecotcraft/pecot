@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // lock の shiki / @shikijs/* / vite が各 1 版であること (#1233) を見る。
 // あわせて、vite の範囲が catalog の 1 か所で @slidev/cli の範囲内にあること (#170) を見る。
 // 永続層 (npm install) は実取得を伴うので、ここでは lock と宣言の範囲一致だけを見る。

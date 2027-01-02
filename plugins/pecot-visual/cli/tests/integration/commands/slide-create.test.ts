@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // commands/slidev-project/create.ts の integration test。テーマは `file:` で指し、fixture テーマを一時ディレクトリへ写す（file: の取得は install しないため）。
 // plugin-root が pnpm install 済みでないと、node_modules の張り先を realpath で解決できない。
 // そのため plugins/pecot-visual に node_modules が存在する前提とする。

@@ -26,7 +26,7 @@ from lane_targets import (  # noqa: E402
     extra_test_targets,
 )
 
-pytestmark = allure.feature("CI-WORKFLOW-CI")
+pytestmark = [allure.feature("CI-WORKFLOW-CI"), pytest.mark.component_integration]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _NX_JSON = _REPO_ROOT / "nx.json"

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // CacheManifest の検証・決定論的シリアライズ・prune 計算の純関数テスト。破損 manifest を「manifest なし」と同義に扱うことを固定する。
 // clickStep は number | null で、domain では null リテラルを書けない。
 // そのため、fixture は JSON テキストを parseCacheManifest に通して作る。

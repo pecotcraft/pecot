@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはケースの一時ディレクトリ配下のみ */
 // src/core/project-root.sh のテスト。入力が空のケースだけ、git をテストダブルに替える。
 import { mkdirSync, symlinkSync } from 'node:fs'

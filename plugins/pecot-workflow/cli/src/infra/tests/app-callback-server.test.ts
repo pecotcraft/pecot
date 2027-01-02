@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // app_create が GitHub の App の作成画面との間に立てる 127.0.0.1 の HTTP サーバを、実際に待ち受けさせて確かめる。
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- node:http の型は mutable */
 import { request } from 'node:http'

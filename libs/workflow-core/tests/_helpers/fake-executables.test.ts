@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 import { execFileSync } from 'node:child_process'
 import { writeFile } from 'node:fs/promises'
 import path from 'node:path'

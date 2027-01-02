@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのは一時ディレクトリ配下のみ */
 // bin/compare-junit.ts が、2 つの JUnit を (classname, name) ごとの結果で比べることを確かめる。
 import { writeFileSync } from 'node:fs'

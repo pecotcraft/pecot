@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 import { documentOf } from '../src/plugins/inline-spans.js'
 import strings, { stringParagraphs } from '../src/plugins/strings.js'

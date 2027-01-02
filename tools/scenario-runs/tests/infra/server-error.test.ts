@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 import { describe, expect, it } from 'vitest'
 
 import { isServerError, retryOnServerError, retryOnServerErrorSync } from '../../src/infra/server-error.js'

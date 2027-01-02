@@ -39,6 +39,7 @@
         "{workspaceRoot}/tools/living-docs/src/vitest/explains.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/test-feature.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/test-levels.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/step.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/unique-titles.ts",
         "{workspaceRoot}/tools/ci/src/test_report/pytest/scenario.py"
@@ -122,6 +123,7 @@
         "{workspaceRoot}/tools/living-docs/src/vitest/explains.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/test-feature.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/test-levels.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/step.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/unique-titles.ts",
         "{workspaceRoot}/plugins/pecot-workflow/cli/tests/interface-export/node-sample.json",
@@ -142,7 +144,7 @@
         "description": "vitest のテスト。カバレッジ閾値は 90%。pecot-workflow の書き出しの見本（cli/tests/interface-export/）を形式の検証に読むので、inputs に足してある。 tests/names.test.ts は pecot-visual・pecot-tools の定義書を材料に借りるだけなので、inputs に足さない。定義書が names に合うかは lint-defs が確かめる。 docs/tests の pytest（iface_defs 拡張）も動かす。"
       },
       "options": {
-        "command": "rm -rf test-results/test-lib/allure-results && pnpm exec vitest run --coverage && uv run --locked --project docs pytest -c docs/pyproject.toml docs/tests -q --alluredir test-results/test-lib/allure-results -o pecot_report_project=docs-site -o pecot_report_lane=test-lib && bash ../ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
+        "command": "rm -rf test-results/test-lib/allure-results && pnpm exec vitest run --coverage && uv run --locked --project docs pytest -c docs/pyproject.toml docs/tests -q --strict-markers --alluredir test-results/test-lib/allure-results -o pecot_report_project=docs-site -o pecot_report_lane=test-lib && bash ../ci/src/test_report/step-gate.sh test-results/test-lib/allure-results",
         "cwd": "tools/docs-site"
       }
     },
@@ -158,7 +160,6 @@
         "{projectRoot}/features/**/*",
         "{projectRoot}/tests/fixtures/**/*",
         "{projectRoot}/tests/helpers/descriptions.ts",
-        "{projectRoot}/test-levels.txt",
         "{projectRoot}/package.json",
         "{projectRoot}/docs/**/*",
         "!{projectRoot}/docs/_build/**/*",

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 /* eslint-disable unicorn/no-null -- 公式の結果の JSON にある null を再現する */
 // 公式の GitHub MCP の読み取りの結果を、確かめて domain の型へ写す関数の振る舞い。
 import { describe, expect, it } from 'vitest'

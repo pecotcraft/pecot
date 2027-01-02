@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // evidence_create の integration test。実 PNG / JPEG を組み立てて executeEvidenceCreate を実 fs で回し、生成 xlsx を yauzl + xmldom の XPath で観測する。
 // sheet1.xml / workbook.xml は既定名前空間つきなので、XPath は prefix 必須（prefix なしの `//c` はヒットしない）。
 

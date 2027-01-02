@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 読み取りの JSON は readonly にしない */
 /* eslint-disable unicorn/consistent-function-scoping -- 補助は、使う describe の近くに置く */
 /* eslint-disable unicorn/no-unnecessary-parameters -- 補助の引数を、行ごとにそろえる */

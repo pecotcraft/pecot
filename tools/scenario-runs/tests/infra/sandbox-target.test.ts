@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, expect, it } from 'vitest'
 
 import { requireSandboxGhCall, requireSandboxToolCall, sandboxTarget, secondEnvironment } from '../../src/infra/sandbox-target.js'

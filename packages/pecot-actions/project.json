@@ -60,6 +60,7 @@
         "{workspaceRoot}/tools/living-docs/src/eslint/test-description.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/test-levels.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/explains.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/test-feature.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/step.ts"
@@ -161,6 +162,7 @@
       "executor": "nx:run-commands",
       "inputs": [
         "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",
+        "{workspaceRoot}/tools/living-docs/src/vitest/test-levels.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/unique-titles.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/allure-reporter.ts",
         "{workspaceRoot}/tools/living-docs/src/vitest/report-labels.ts",

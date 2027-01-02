@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // capturePng（viewer で描いて撮る方式）と exportViaEmbed（embed API を使う方式）の pin test。playwright launch を mock し、呼び出しの形と順序だけを見る。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 自リポ test fixture / 既知 tmp パス */

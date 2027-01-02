@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- Node stream の write のテストダブルを扱う */
 import { PassThrough, Writable } from 'node:stream'
 

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable unicorn/no-null -- サーバのテストダブルの応答に JSON の null を使う */
 // github-ops のすべての operation が、レート制限のエラーの後に要求を送信しないことを確かめる。
 import { generateKeyPairSync } from 'node:crypto'

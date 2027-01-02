@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // buildInitialPages / nameToTitle の挙動検証。
 // テーマの参照 yaml はメモリ上の ThemeFiles（I/O 境界）で与える。
 

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // ログの読み取りと、取り消し・読み取りの途中の変更で、書きかけの xlsx を残さないことを見る。
 
 /* eslint-disable security/detect-non-literal-fs-filename -- 一時ディレクトリ配下のテスト生成物のみを触る */

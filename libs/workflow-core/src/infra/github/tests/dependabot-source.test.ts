@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // createDependabotSource のテスト。GitHub はサーバのテストダブル（tests/fake-github）にする。
 // 例外を結果の種類に直す分類と、domain/dependabot.ts の fetchDependabotAlertStatus につないだときの結果を確かめる。
 // 対応する Python のテストは cli/tests/core/test_dependabot.py の domain 側と、test_github.py の Dependabot の 5 件。

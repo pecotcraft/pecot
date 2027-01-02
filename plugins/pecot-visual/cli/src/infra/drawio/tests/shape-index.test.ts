@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // 配布する図形の一覧と、線画のアイコンの読み込みのテスト。主要なサービスの名前で、目的の図形が先頭になることも確かめる。
 import { describe, expect, it } from 'vitest'
 

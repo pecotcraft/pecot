@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from attach import read_output, run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
-pytestmark = allure.feature("GITHOOKS-HOOK-COMMON")
+pytestmark = [allure.feature("GITHOOKS-HOOK-COMMON"), pytest.mark.component_integration]
 
 _LIB = Path(__file__).resolve().parents[1] / "src" / "timing.sh"
 

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // hooks 配下のファイルを読むテストは、test-hooks だけが実行する（vitest の project hooks）。
 // test の入力に hooks/ を含めないため、cli 側のテストからは hooks/ を読まない。
 import { existsSync, globSync, readFileSync } from 'node:fs'

@@ -1,3 +1,0 @@
-# テストレベルの表。決まりは .claude/rules/test-levels.md の「test-levels.txt」
-component-integration tests/
-component tests/test_nx_env_inputs.py

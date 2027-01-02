@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import { describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import maxCharsRule from '../lib/rules/max-chars.ts';

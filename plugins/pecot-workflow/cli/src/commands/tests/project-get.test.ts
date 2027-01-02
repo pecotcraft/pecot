@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // project_get が返す設定の文と、対象のリポジトリ・ボードを決定できないときの文
 import path from 'node:path'
 

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // tools/list に載るツールの契約テスト。入力・出力・annotations の期待結果は interface/generated.json が持つ。
 // ここでは、generated.json に写らない性質と、全ツール共通の規約を確かめる。
 

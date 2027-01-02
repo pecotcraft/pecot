@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // SlideCreateUsageError / SlideCreateRuntimeError の name・reason・message の検証。
 
 import { describe, expect, it } from 'vitest'

@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // github-ops の repo-settings・workflow-doctor を確かめる。
 import { generateKeyPairSync } from 'node:crypto'
 import { readFileSync } from 'node:fs'

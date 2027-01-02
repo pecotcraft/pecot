@@ -21,10 +21,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import allure
+import pytest
 from attach import run_attached  # noqa: E402
 from scenario import given_step, then_step, when_step  # noqa: E402
 
-pytestmark = allure.feature("GITHOOKS-HOOK-VERSION_PLAN")
+pytestmark = [allure.feature("GITHOOKS-HOOK-VERSION_PLAN"), pytest.mark.component_integration]
 
 # git に存在しない 40 桁の sha。
 _MISSING_SHA = "0123456789abcdef0123456789abcdef01234567"

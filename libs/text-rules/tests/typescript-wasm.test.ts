@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 import type * as NodeModule from 'node:module'
 import { describe, expect, it, vi } from 'vitest'
 import { buildDescriptor } from '../src/descriptor.js'

@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのは hooks 配下のみ */
 // hooks-config.json.sample とスクリプト実体の、設定キーの突合の静的な確認。
 import { globSync, readFileSync } from 'node:fs'

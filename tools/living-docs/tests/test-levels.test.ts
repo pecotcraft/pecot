@@ -1,30 +1,22 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+/**
+@module-tag component-integration
+*/
+import { spawnSync } from 'node:child_process'
 import path from 'node:path'
+import process from 'node:process'
 
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
+import { attachOutput } from '../src/vitest/attach.js'
 import { explains } from '../src/vitest/explains.js'
 import { testFeature } from '../src/vitest/test-feature.js'
 import { outcomeOf, replay } from '../src/vitest/outcome.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../src/vitest/step.js'
-import { coverageThresholds, selectTestFiles, testLevelRange } from '../src/vitest/test-levels.js'
+import { coverageThresholds, testLevelRange, testLevelTags } from '../src/vitest/test-levels.js'
 
 testFeature('LIVING_DOCS-COMMAND-TEST_RUN')
 
-const TABLE = 'component tests/\nsystem-integration tests/git.test.ts\nsystem-integration tests/npm/\n'
-const FILES = { include: ['tests/**/*.test.ts'], exclude: ['node_modules/**'] }
-
-function projectDirectory(): string {
-  const directory = mkdtempSync(path.join(tmpdir(), 'test-levels-'))
-  onTestFinished(() => {
-    rmSync(directory, { recursive: true, force: true })
-  })
-  mkdirSync(path.join(directory, 'tests/npm'), { recursive: true })
-  for (const file of ['tests/git.test.ts', 'tests/npm/install.test.ts', 'tests/parse.test.ts']) writeFileSync(path.join(directory, file), '')
-  writeFileSync(path.join(directory, 'test-levels.txt'), TABLE)
-  return directory
-}
+const LEVEL_ARGS = path.resolve(import.meta.dirname, '../bin/vitest-level-args.sh')
 
 describe('testLevelRange', () => {
   it.for([
@@ -51,49 +43,33 @@ describe('testLevelRange', () => {
   })
 })
 
-describe('selectTestFiles', () => {
-  it('範囲を指定しないと、渡した設定をそのまま返す', async () => {
-    await explains('実行するテストのファイルの選択のテストです。範囲を指定しない場合に、`include` と `exclude` を変更せずに返すことを確認します。')
-    const directory = givenStepSync('システム統合テストのファイルを含む project がある', () => projectDirectory())
-    const selected = whenStepSync('範囲を指定せずに選択する', () => selectTestFiles(FILES, directory, directory, ''))
-    thenStepSync('渡した設定のままになっている', () => {
-      expect(selected).toEqual(FILES)
+describe('testLevelTags', () => {
+  it('4 つのテストレベルを、テストピラミッドの下の段から並べて定義する', async () => {
+    await explains('vitest の設定に記載するタグの定義のテストです。定義に無いタグは vitest がエラーにするため、4 つのテストレベルだけを定義していることを確認します。')
+    const definitions = givenStepSync('vitest の設定に記載するタグの定義がある', () => testLevelTags)
+    const names = whenStepSync('タグの名前を読む', () => definitions.map(tag => tag.name))
+    thenStepSync('4 つのテストレベルの名前になる', () => {
+      expect(names).toEqual(['component', 'component-integration', 'system', 'system-integration'])
     })
   })
+})
 
-  it('システム統合テスト以外の範囲を指定すると、test-levels.txt のシステム統合テストのファイルを除外する', async () => {
-    await explains('実行するテストのファイルの選択のテストです。`exclude-system-integration` の場合に、`test-levels.txt` でシステム統合テストとしたファイルだけが `exclude` に加わることを確認します。')
-    const directory = givenStepSync('システム統合テストのファイルを含む project がある', () => projectDirectory())
-    const selected = whenStepSync('システム統合テスト以外の範囲で選択する', () => selectTestFiles(FILES, directory, directory, 'exclude-system-integration'))
-    thenStepSync('システム統合テストのファイルが除外に加わる', () => {
-      expect(selected).toEqual({ include: FILES.include, exclude: ['node_modules/**', 'tests/git.test.ts', 'tests/npm/install.test.ts'] })
+describe('vitest-level-args.sh', () => {
+  it.for([
+    { name: '空文字', value: '', status: 0, stdout: '', stderr: '' },
+    { name: 'システム統合テスト以外の指定', value: 'exclude-system-integration', status: 0, stdout: '--tags-filter=!system-integration\n', stderr: '' },
+    { name: 'システム統合テストだけの指定', value: 'only-system-integration', status: 0, stdout: '--tags-filter=system-integration --experimental.preParse\n', stderr: '' },
+    { name: '決まっていない値', value: 'system', status: 2, stdout: '', stderr: ['ERROR: PECOT_TEST_LEVELS に指定できない値です: system', '指定できる値: exclude-system-integration, only-system-integration', ''].join('\n') },
+  ])('環境変数が $name のとき、終了コード $status で終了し、範囲に合わせた vitest の引数を出力する', async ({ name, value, status, stdout, stderr }) => {
+    await explains(`実行するテストレベルの範囲を、vitest の引数に変換するスクリプトのテストです。\`PECOT_TEST_LEVELS\` が${name}の場合の、終了コードと出力を確認します。`)
+    const environment = givenStepSync(`環境変数の値を${name}にする`, () => ({ ...process.env, PECOT_TEST_LEVELS: value }))
+    const done = whenStepSync('スクリプトを実行する', () => {
+      const result = spawnSync('bash', [LEVEL_ARGS], { encoding: 'utf8', env: environment })
+      attachOutput('vitest-level-args.sh', result.status ?? undefined, result.stdout, result.stderr)
+      return result
     })
-  })
-
-  it('システム統合テストだけの範囲を指定すると、test-levels.txt のシステム統合テストのファイルだけを実行する', async () => {
-    await explains('実行するテストのファイルの選択のテストです。`only-system-integration` の場合に、`include` がシステム統合テストのファイルだけになることを確認します。')
-    const directory = givenStepSync('システム統合テストのファイルを含む project がある', () => projectDirectory())
-    const selected = whenStepSync('システム統合テストだけの範囲で選択する', () => selectTestFiles(FILES, directory, directory, 'only-system-integration'))
-    thenStepSync('システム統合テストのファイルだけになる', () => {
-      expect(selected).toEqual({ include: ['tests/git.test.ts', 'tests/npm/install.test.ts'], exclude: FILES.exclude })
-    })
-  })
-
-  it('テストの設定が project の下のディレクトリにあっても、project からのパスで照合する', async () => {
-    await explains('実行するテストのファイルの選択のテストです。vitest の設定が project の直下に無い場合も、`test-levels.txt` の行を、project からのパスで照合することを確認します。')
-    const root = givenStepSync('vitest の設定が cli/ にある project がある', () => {
-      const directory = mkdtempSync(path.join(tmpdir(), 'test-levels-'))
-      onTestFinished(() => {
-        rmSync(directory, { recursive: true, force: true })
-      })
-      mkdirSync(path.join(directory, 'cli/tests'), { recursive: true })
-      writeFileSync(path.join(directory, 'cli/tests/git.test.ts'), '')
-      writeFileSync(path.join(directory, 'test-levels.txt'), 'component cli/\nsystem-integration cli/tests/git.test.ts\n')
-      return directory
-    })
-    const selected = whenStepSync('システム統合テストだけの範囲で選択する', () => selectTestFiles(FILES, path.join(root, 'cli'), root, 'only-system-integration'))
-    thenStepSync('設定のディレクトリからのパスで返す', () => {
-      expect(selected.include).toEqual(['tests/git.test.ts'])
+    thenStepSync('範囲に合わせた引数か、指定できる値を出力する', () => {
+      expect({ status: done.status, stdout: done.stdout, stderr: done.stderr }).toEqual({ status, stdout, stderr })
     })
   })
 })

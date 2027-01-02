@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // github-ops の markdown-render を確かめる。一時ブランチの md を POST /markdown で描き、html を足した commit を同じブランチに積む。
 import { describe, expect, it } from 'vitest'
 

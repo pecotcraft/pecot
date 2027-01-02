@@ -35,6 +35,7 @@ _TOKEN = "secret-token"
 pytestmark = [
     allure.feature("CI-WORKFLOW-CI"),
     pytest.mark.skipif(shutil.which("node") is None, reason="node が無い"),
+    pytest.mark.component_integration,
 ]
 
 

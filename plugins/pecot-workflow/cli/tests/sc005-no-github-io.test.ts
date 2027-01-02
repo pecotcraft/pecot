@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 読むのはこのリポのソースだけ */
 // MCP のツールが、GitHub に読み書きするモジュールを import しないことを確かめる（SC-005）。
 // ツールの定義のファイルと mcp/server.ts から、相対パスと @pecot/workflow-core の import を辿り、値の import だけを数える。

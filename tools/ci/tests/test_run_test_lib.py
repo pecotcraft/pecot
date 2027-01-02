@@ -12,7 +12,7 @@ import pytest
 from attach import read_output
 from scenario import given_step, then_step, when_step
 
-pytestmark = allure.feature("CI-ALL-TEST")
+pytestmark = [allure.feature("CI-ALL-TEST"), pytest.mark.component_integration]
 
 _REPO = Path(__file__).resolve().parents[3]
 _LANE = {"NX_TASK_TARGET_PROJECT": "ci", "NX_TASK_TARGET_TARGET": "test-lib"}
@@ -25,9 +25,11 @@ def runner(tmp_path: Path) -> Path:
     """run-test-lib.sh を tmp に写す。起動するスクリプトの代わりに、名前と引数を calls へ書くスタブを置く。"""
     bin_dir = tmp_path / "tools/ci/bin"
     gate = tmp_path / "tools/ci/src/test_report/step-gate.sh"
-    for directory in (bin_dir, gate.parent):
+    level_args = tmp_path / "tools/living-docs/bin"
+    for directory in (bin_dir, gate.parent, level_args):
         directory.mkdir(parents=True)
     shutil.copy(_REPO / "tools/ci/bin/run-test-lib.sh", bin_dir)
+    shutil.copy(_REPO / "tools/living-docs/bin/vitest-level-args.sh", level_args)
     for script in (bin_dir / "run-pytest.sh", bin_dir / "run-pnpm.sh", gate):
         script.write_text(
             "#!/usr/bin/env bash\n"
@@ -38,29 +40,42 @@ def runner(tmp_path: Path) -> Path:
     return bin_dir / "run-test-lib.sh"
 
 
-def _expected_calls(tmp_path: Path) -> dict[str, str]:
+def _expected_calls(tmp_path: Path, level_args: str = "") -> dict[str, str]:
     project = tmp_path / "tools/ci"
     return {
         "pytest": "run-pytest.sh tools/ci/tests/test_a.py",
-        "vitest": f"run-pnpm.sh --dir {project} exec vitest run",
+        "vitest": f"run-pnpm.sh --dir {project} exec vitest run{level_args}",
         "gate": f"step-gate.sh {project}/test-results/test-lib/allure-results",
     }
 
 
 @allure.title("{levels} を指定すると、{expected} を順に実行する")
 @pytest.mark.parametrize(
-    ("levels", "expected"),
+    ("levels", "level_args", "expected"),
     [
-        ("exclude-system-integration", ["pytest", "vitest", "gate"]),
-        ("only-system-integration", ["vitest", "gate"]),
+        (
+            "exclude-system-integration",
+            " --tags-filter=!system-integration",
+            ["pytest", "vitest", "gate"],
+        ),
+        (
+            "only-system-integration",
+            " --tags-filter=system-integration --experimental.preParse",
+            ["vitest", "gate"],
+        ),
     ],
 )
 def test_levels_select_the_runners(
-    tmp_path: Path, runner: Path, run_script: _Run, levels: str, expected: list[str]
+    tmp_path: Path,
+    runner: Path,
+    run_script: _Run,
+    levels: str,
+    level_args: str,
+    expected: list[str],
 ) -> None:
-    """`PECOT_TEST_LEVELS` の値ごとに、実行するテストのテストです。pytest のテストはシステム統合テストを持たないため、`only-system-integration` では vitest だけを実行することを確認します。"""
+    """`PECOT_TEST_LEVELS` の値ごとに、実行するテストのテストです。pytest のテストはシステム統合テストを持たないため、`only-system-integration` では vitest だけを実行することを確認します。vitest には、範囲に合わせた引数を渡します。"""
     with given_step("起動するスクリプトをスタブに替えた run-test-lib.sh がある"):
-        calls = _expected_calls(tmp_path)
+        calls = _expected_calls(tmp_path, level_args)
     with when_step(f"PECOT_TEST_LEVELS に {levels} を指定して、nx のテストスイートから実行する"):
         done = run_script(
             runner, "tools/ci/tests/test_a.py", env={**_LANE, "PECOT_TEST_LEVELS": levels}

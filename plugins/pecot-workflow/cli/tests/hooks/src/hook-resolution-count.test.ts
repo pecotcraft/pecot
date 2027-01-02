@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはケースの一時ディレクトリ配下のみ */
 // Bash の PreToolUse でのリポジトリ解決回数と、上限を超えるコマンドのテスト。
 // git のシム（installGitCallLog）で rev-parse の呼び出しを数える。--show-toplevel はルート解決。

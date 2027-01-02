@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 /* eslint-disable security/detect-non-literal-fs-filename -- 触るのはケースの一時ディレクトリ配下のみ */
 // session-start-common.sh のテスト。flock の排他制御と .pecot/.gitignore の生成を確かめる。
 // flock のケースは、ロックを持つ子プロセス（holder）を spawn で保持し、終了時に必ず止める。

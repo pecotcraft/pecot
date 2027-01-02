@@ -1,3 +1,6 @@
+/**
+@module-tag component-integration
+*/
 // slide_convert のハンドラのコンポーネント統合テスト。tools/list 側の契約は src/mcp/tests/contract.test.ts が pin する。
 // 子プロセスとブラウザは起こさず、SlidevRunner と SlidevPptxPipeline をテストダブルにする。
 

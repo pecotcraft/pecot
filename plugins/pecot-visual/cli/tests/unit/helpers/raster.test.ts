@@ -1,3 +1,6 @@
+/**
+@module-tag component
+*/
 // PPM の画素を添付用の PNG にする関数（tests/_helpers/raster.ts）の契約。
 
 import zlib from 'node:zlib'
