@@ -1,5 +1,7 @@
 // session_start の振る舞いを、ツールをプロセス内で呼んで確かめる。
-import { describe, expect, it } from 'vitest'
+import type * as FileSystem from 'node:fs'
+
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { TOOLS } from '../../src/commands/registry.js'
 import { useIsolatedEnvironment } from '../../../../../libs/workflow-core/tests/_helpers/environment.js'
@@ -14,7 +16,24 @@ import type { ToolResult } from '../_helpers/command-harness.js'
 
 testFeature('PW-MCP-SESSION_START')
 
+// 作成元の書き込みだけを、fs の境界で失敗させる
+const failures = vi.hoisted(() => ({ writeBase: false }))
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof FileSystem>()
+  return {
+    ...actual,
+    writeFileSync: (file: string, content: string) => {
+      if (failures.writeBase && file.endsWith('.pecot-base')) throw Object.assign(new Error('ENOSPC: no space left on device, write'), { code: 'ENOSPC', errno: -28, syscall: 'write' })
+      actual.writeFileSync(file, content)
+    },
+  }
+})
+
 useIsolatedEnvironment()
+
+beforeEach(() => {
+  failures.writeBase = false
+})
 
 const SHA = '0123456789abcdef0123456789abcdef01234567'
 const TITLE = '.pecot/state/.pecot-session-title'
@@ -45,7 +64,7 @@ describe('session_start', () => {
 
   it.for([
     { name: '作業ディレクトリを作成できない', obstacle: '.pecot/work', recorded: { repository: 'acme/demo', issue: 'acme/demo/7', base: 'main' } },
-    { name: '作成元を記録できない', obstacle: `${BASE}/x`, recorded: {} },
+    { name: '前の作成元を削除できない', obstacle: `${BASE}/x`, recorded: {} },
     { name: '作業の Issue を記録できない', obstacle: `${TITLE}/x`, recorded: {} },
   ])('$name と、結果には記録できた項目だけを含めて、kind が other の失敗を返す', async ({ name, obstacle, recorded }) => {
     await explains(`${name}場合のテストです。結果に、記録できた項目だけを含めて、\`kind\` が \`other\` の失敗を返すことを確認します。`)
@@ -55,6 +74,23 @@ describe('session_start', () => {
       const { kind, repository, issue, base, workDirectory } = result.structured
       expect(result.isError).toBe(true)
       expect({ kind, repository, issue, base, workDirectory }).toEqual({ kind: 'other', repository: undefined, issue: undefined, base: undefined, workDirectory: undefined, ...recorded })
+    })
+  })
+
+  it('作成元を記録できないと、結果には作業の Issue だけを含めて、kind が other の失敗を返す', async () => {
+    await explains('作業の Issue を記録した後に、作成元の書き込みが失敗した場合のテストです。結果に `base` を含めずに、`kind` が `other` の失敗を返し、作成元が記録されていないことを確認します。')
+    givenStepSync('作成元の書き込みが、空き容量の不足で失敗する', () => {
+      failures.writeBase = true
+    })
+    const result = await whenStep('session_start を呼ぶ', () => start({ stacked_on: 'acme/demo/3' }))
+    await thenStep('作業の Issue だけを含む、kind が other の失敗が返る', () => {
+      const { kind, detail, ...recorded } = result.structured
+      expect(result.isError).toBe(true)
+      expect(kind).toBe('other')
+      expect(detail).toContain('could not record the base')
+      expect(recorded).toEqual({ repository: 'acme/demo', issue: 'acme/demo/7' })
+      expect(result.read(TITLE)).toBeDefined()
+      expect(result.read(BASE)).toBeUndefined()
     })
   })
 
