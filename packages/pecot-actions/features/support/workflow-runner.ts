@@ -113,6 +113,10 @@ export interface RunRequest {
   job の実行の回数。最初の実行は 1
   */
   readonly attempt: number
+  /**
+  イベントが起動した ref。指定しなければ main
+  */
+  readonly ref?: string
 }
 
 interface Outcome extends ActionResult {
@@ -145,7 +149,8 @@ function isTriggered(request: RunRequest): boolean {
   if (!triggers.has(request.eventName)) return false
   const types = triggers.get(request.eventName)
   if (types === undefined) {
-    if (request.eventName !== 'workflow_dispatch') throw new Error(`runner のテストダブルは、types の無い ${request.eventName} の契機に対応していません`)
+    // push の branches と paths は、呼び出し元が判定する
+    if (!['push', 'workflow_dispatch'].includes(request.eventName)) throw new Error(`runner のテストダブルは、types の無い ${request.eventName} の契機に対応していません`)
     return true
   }
   return types.includes(String(request.event['action']))
@@ -156,7 +161,7 @@ function githubContext(request: RunRequest): Readonly<Record<string, unknown>> {
     actor: request.actor,
     event: request.event,
     event_name: request.eventName,
-    ref: 'refs/heads/main',
+    ref: request.ref ?? 'refs/heads/main',
     repository: request.repository,
     repository_owner: request.repository.split('/', 1)[0],
     run_attempt: String(request.attempt),
