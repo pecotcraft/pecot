@@ -42,7 +42,7 @@ Feature: テストの実行（結果の記録と、名前の重複の検査）
       Then 結果のテストレベルが、コンポーネントテストになる
 
   @LIVING_DOCS-COMMAND-TEST_RUN-003
-  Rule: テストの記録のヘルパーは、テストのステップ・説明・添付を、テストレポートに記録する
+  Rule: テストの記録のヘルパーは、テストの機能・ステップ・説明・添付を、テストレポートに記録する
 
     @component-integration @LIVING_DOCS-COMMAND-TEST_RUN-003-001
     Scenario: テストが説明・振る舞いの項目の ID・ステップ・添付を指定すると、ID を除く 3 つを結果に記録する
@@ -55,6 +55,12 @@ Feature: テストの実行（結果の記録と、名前の重複の検査）
       And 結果に、Given「条件」・When「操作」・Then「結果」のステップが、この順にある
       And 結果に、名前が「出力」で内容が「hello」の添付がある
       And 結果に、振る舞いの項目の ID が無い
+
+    @component-integration @LIVING_DOCS-COMMAND-TEST_RUN-003-002
+    Scenario: テストのファイルが機能 `LIVING_DOCS-COMMAND-LINT` を指定すると、ファイルのすべてのテストの結果に機能を記録する
+      Given 2 件のテストのあるファイルが、機能 `LIVING_DOCS-COMMAND-LINT` を指定している
+      When 開発者が、nx でテストを実行する
+      Then 2 件の結果の機能が、どちらも `LIVING_DOCS-COMMAND-LINT` になる
 
   @LIVING_DOCS-COMMAND-TEST_RUN-004
   Rule: ステップの本体が失敗すると、ヘルパーは、そのステップを成功として記録せず、同じ例外をテストに伝える

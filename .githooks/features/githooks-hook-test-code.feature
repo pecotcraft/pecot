@@ -53,3 +53,41 @@ Feature: テストコードの検査（フック）
       Then commit が中止される
       And 違反した行の位置が表示される
       And 使用できる 4 つのテストレベルが表示される
+
+  @GITHOOKS-HOOK-TEST_CODE-006
+  Rule: check-test-feature は、もし機能の指定が無いテストのファイルがあるなら、commit を中止する
+
+    @system @GITHOOKS-HOOK-TEST_CODE-006-001
+    Scenario: 機能の指定が無いテストのファイルを追加すると、commit を中止する
+      Given 開発者が、機能の指定が無いテストのファイルを追加している
+      When 開発者が commit する
+      Then commit が中止される
+      And ファイルのパスと、機能の指定の不足が表示される
+
+  @GITHOOKS-HOOK-TEST_CODE-007
+  Rule: check-test-feature は、もしテストのファイルに 2 つ以上の機能の指定があるなら、commit を中止する
+
+    @system @GITHOOKS-HOOK-TEST_CODE-007-001
+    Scenario: `PW-MCP-ISSUE_CHECK` と `PW-MCP-PR_CHECK` を指定したテストのファイルを追加すると、commit を中止する
+      Given 開発者が、機能 `PW-MCP-ISSUE_CHECK` と `PW-MCP-PR_CHECK` を指定したテストのファイルを追加している
+      When 開発者が commit する
+      Then commit が中止される
+      And ファイルのパスと、2 つの機能の識別子が表示される
+
+  @GITHOOKS-HOOK-TEST_CODE-008
+  Rule: check-test-feature は、もしテストのファイルが指定した機能の `.feature` が無いなら、commit を中止する
+
+    @system @GITHOOKS-HOOK-TEST_CODE-008-001
+    Scenario: `.feature` が無い機能 `CI-WORKFLOW-RELEASES` を指定したテストのファイルを追加すると、commit を中止する
+      Given 開発者が、`.feature` の無い機能 `CI-WORKFLOW-RELEASES` を指定したテストのファイルを追加している
+      When 開発者が commit する
+      Then commit が中止される
+      And ファイルのパスと、`CI-WORKFLOW-RELEASES` が表示される
+
+    @system @GITHOOKS-HOOK-TEST_CODE-008-002
+    Scenario: テストのファイルが指定している機能の `.feature` を削除すると、commit を中止する
+      Given テストのファイルが、機能 `CI-WORKFLOW-RELEASE` を指定している
+      And 開発者が、その機能の `.feature` を削除している
+      When 開発者が commit する
+      Then commit が中止される
+      And テストのファイルのパスと、`CI-WORKFLOW-RELEASE` が表示される

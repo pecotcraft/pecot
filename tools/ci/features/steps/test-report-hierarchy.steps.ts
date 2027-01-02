@@ -1,31 +1,37 @@
 /* eslint-disable security/detect-non-literal-fs-filename -- パスは一時ディレクトリ */
-import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { Given, Then, When } from '@cucumber/cucumber'
+import { Given, Then } from '@cucumber/cucumber'
 import { chromium } from 'playwright'
 
-import { featureRun, REPO_ROOT, runCommand, writeFixture } from '../../../scenario-runs/features/steps/feature-run.ts'
+import { featureRun, REPO_ROOT } from '../../../scenario-runs/features/steps/feature-run.ts'
 import type { FeatureRun } from '../../../scenario-runs/features/steps/feature-run.ts'
 import { literal, writeFile } from './world.ts'
 import type { CiWorld } from './world.ts'
 
 const TEST_REPORT = path.join(REPO_ROOT, 'tools/ci/src/test_report')
-const OVERLAY = path.join(REPO_ROOT, 'tools/ci/features/steps/overlay-results.py')
 const CUCUMBER = 'cucumberjs'
 const BEHAVIOR_ID = 'PW-PR-WAIT-01'
-const EXTERNAL_INTERFACE = '外部インタフェース'
-const FORMAT_HEADING = 'スキルの frontmatter'
-const FORMAT_FILE = 'tests/skills/skill-format.test.ts'
-const PR_WAIT_FILE = 'cli/tests/interface/pr-wait.test.ts'
-const PUBLISH_FILE = 'cli/tests/release/publish-mcp-dist.bats'
+const ISSUE_CHECK = 'PW-MCP-ISSUE_CHECK'
+const PR_CHECK = 'PW-MCP-PR_CHECK'
+const RELEASE = 'CI-WORKFLOW-RELEASE'
+const SANDBOX_CHECK = 'DEV_SKILLS-SKILL-SANDBOX_CHECK'
+const MCP = 'コネクタ'
+const SCENARIOS = 'シナリオ'
+const DEVELOPER_TESTS = '開発者向け'
+const COMPONENT = 'コンポーネントテスト'
+const COMPONENT_INTEGRATION = 'コンポーネント統合テスト'
+const TEST_FILE = 'cli/tests/a.test.ts'
+const HEADING = 'checkIssue'
+const RULE = '例の Rule'
 const FIRST_START = 1_700_000_000_000
 
 const PROJECT_DIRECTORIES: ReadonlyMap<string, string> = new Map([
   ['ci', 'tools/ci'],
   ['ja-writing', 'tools/ja-writing'],
+  ['workflow-core', 'libs/workflow-core'],
 ])
 
 interface Label {
@@ -102,30 +108,50 @@ function suiteLabels(framework: string, project: string, target: string): Label[
   ]
 }
 
-// allure-cucumberjs と layer-label.ts が残す結果
-function addScenario(world: CiWorld, project: string, target: string, scenario: { readonly feature: string, readonly rule: string, readonly name: string }): void {
-  const { feature, rule, name } = scenario
+type Level = 'component' | 'component-integration' | 'system' | 'system-integration'
+
+// allure-cucumberjs・layer-label.ts・allure-reporter.mjs が残す結果。id はシナリオの識別子。story の Rule の文は、前のコミットの結果にある
+function addScenario(world: CiWorld, project: string, target: string, scenario: { readonly id: string, readonly name: string, readonly level?: Level }): void {
+  const { id, name, level = 'system' } = scenario
+  const requirement = id.replace(/-\d+$/u, '')
+  const feature = requirement.replace(/-\d+$/u, '')
   addResult(world, project, target, {
     name,
-    fullName: `@pecot/${project}-plugin:features/${feature}.feature#${name}`,
-    labels: [{ name: 'framework', value: CUCUMBER }, { name: 'feature', value: feature }, { name: 'story', value: rule }],
+    fullName: `@pecot/${project}-plugin:features/${feature.toLowerCase()}.feature#${name}`,
+    labels: [
+      { name: 'framework', value: CUCUMBER },
+      { name: 'feature', value: '機能の名前' },
+      { name: 'story', value: RULE },
+      { name: 'layer', value: level },
+      ...[requirement, id, feature].map(tag => ({ name: 'tag', value: `@${tag}` })),
+    ],
   })
 }
 
-// allure-vitest が残す結果。fullName とラベルのパスは、package.json のディレクトリからのパスになる
-function addVitest(world: CiWorld, project: string, target: string, test: { readonly file: string, readonly heading?: string, readonly name: string, readonly labels?: readonly Label[], readonly steps?: readonly Step[], readonly uuid?: string }): void {
-  const { file, heading, name, labels = [], ...rest } = test
-  const root = file.startsWith('cli/') ? 'cli' : '.'
-  const packageName = `@pecot/${project}${root === 'cli' ? '-cli' : '-plugin'}`
-  const relative = path.posix.relative(root, file)
-  writeFile(path.join(featureRun(world).fixture, directoryOf(project), root, 'package.json'), JSON.stringify({ name: packageName }))
+interface DeveloperTest {
+  readonly feature: string
+  readonly name: string
+  readonly file?: string
+  readonly heading?: string
+  readonly level?: Level
+  readonly labels?: readonly Label[]
+  readonly status?: string
+  readonly steps?: readonly Step[]
+  readonly uuid?: string
+}
+
+// allure-vitest が残す結果。feature は、テストのファイルが指定した機能の識別子
+function addVitest(world: CiWorld, project: string, target: string, test: DeveloperTest): void {
+  const { feature, name, file = TEST_FILE, heading, level = 'component', labels = [], ...rest } = test
   addResult(world, project, target, {
     name,
-    fullName: `${packageName}:${relative}#${heading === undefined ? '' : `${heading} `}${name}`,
+    fullName: `@pecot/${project}:${file}#${heading === undefined ? '' : `${heading} `}${name}`,
     labels: [
       ...suiteLabels('vitest', project, target),
-      { name: 'parentSuite', value: relative },
+      { name: 'parentSuite', value: file },
       ...(heading === undefined ? [] : [{ name: 'suite', value: heading }]),
+      { name: 'feature', value: feature },
+      { name: 'layer', value: level },
       ...labels,
     ],
     ...rest,
@@ -159,8 +185,12 @@ function groupsOf(tree: Tree, node: Omit<Node, 'name'>): Node[] {
   return (node.groups ?? []).map(id => groups.get(id)).filter(group => group !== undefined)
 }
 
+function byName(left: string, right: string): number {
+  return left.localeCompare(right)
+}
+
 // 一覧の、名前の並びで指定した項目
-function nodeAt(world: CiWorld, names: readonly string[]): { readonly groups: string[], readonly tests: string[] } {
+function nodeAt(world: CiWorld, names: readonly string[]): { readonly order: string[], readonly groups: string[], readonly tests: string[] } {
   const tree = treeOf(featureRun(world))
   let node: Omit<Node, 'name'> = tree.root
   for (const name of names) {
@@ -170,14 +200,17 @@ function nodeAt(world: CiWorld, names: readonly string[]): { readonly groups: st
     node = found[0]
   }
   const leaves = new Map(Object.entries(tree.leavesById))
+  const order = groupsOf(tree, node).map(group => group.name)
   return {
-    groups: groupsOf(tree, node).map(group => group.name).toSorted((left, right) => left.localeCompare(right)),
-    tests: (node.leaves ?? []).map(id => leaves.get(id)?.name ?? '').toSorted((left, right) => left.localeCompare(right)),
+    order,
+    groups: order.toSorted(byName),
+    tests: (node.leaves ?? []).map(id => leaves.get(id)?.name ?? '').toSorted(byName),
   }
 }
 
 function expectNode(world: CiWorld, names: readonly string[], expected: { readonly groups?: readonly string[], readonly tests?: readonly string[] }): void {
-  const actual = nodeAt(world, names)
+  const { groups, tests } = nodeAt(world, names)
+  const actual = { groups, tests }
   const wanted = { groups: expected.groups ?? [], tests: expected.tests ?? [] }
   if (JSON.stringify(actual) !== JSON.stringify(wanted)) throw new Error(`一覧の「${names.join('」→「')}」が違います: ${JSON.stringify(actual)}（期待: ${JSON.stringify(wanted)}）`)
 }
@@ -194,174 +227,186 @@ function severities(world: CiWorld): string[] {
   })
 }
 
-const SCENARIO = 'シナリオの例'
-const RULE = '例の Rule'
-
-Given(/^(pecot-[a-z]+) の機能(?:「(.+)」| `(.+)` )に、シナリオの結果が 1 件ある$/u, function (this: CiWorld, project: string, quoted: string | undefined, code: string | undefined) {
-  addScenario(this, project, 'test-features', { feature: quoted ?? code ?? '', rule: RULE, name: `${project} の${SCENARIO}` })
+Given(/^(pecot-[a-z]+) の `([A-Z_-]+)` に、シナリオの結果が 1 件ある$/u, function (this: CiWorld, project: string, feature: string) {
+  addScenario(this, project, 'test-features', { id: `${feature}-001-001`, name: `${project} のシナリオ` })
 })
 
-Given(literal(`pecot-coordinator の \`${FORMAT_FILE}\` の見出し「${FORMAT_HEADING}」に、テストの結果が 1 件ある`), function (this: CiWorld) {
-  addVitest(this, 'pecot-coordinator', 'test-skills', { file: FORMAT_FILE, heading: FORMAT_HEADING, name: '書式のテスト' })
+Given(/^(pecot-[a-z]+|workflow-core) に、機能 `([A-Z_-]+)` を指定したテストの結果が 1 件ある$/u, function (this: CiWorld, project: string, feature: string) {
+  addVitest(this, project, 'test-mcp', { feature, heading: HEADING, name: `${project} のテスト` })
 })
 
-Then(literal('`c-start` のシナリオの結果が、pecot-coordinator の features の `c-start` の下に表示される'), function (this: CiWorld) {
-  expectNode(this, ['pecot-coordinator', 'features', 'c-start', RULE], { tests: [`pecot-coordinator の${SCENARIO}`] })
+Then(literal('シナリオの結果が、pecot-coordinator の「スキル」の `PC-SKILL-START` の下に表示される'), function (this: CiWorld) {
+  expectNode(this, ['pecot-coordinator', 'スキル', 'PC-SKILL-START', SCENARIOS, 'PC-SKILL-START-001', 'PC-SKILL-START-001-001'], { tests: ['pecot-coordinator のシナリオ'] })
 })
 
-Then(literal(`テストの結果が、pecot-coordinator の skills の \`${FORMAT_FILE}\` の「${FORMAT_HEADING}」の下に表示される`), function (this: CiWorld) {
-  expectNode(this, ['pecot-coordinator', 'skills', FORMAT_FILE, FORMAT_HEADING], { tests: ['書式のテスト'] })
+Then(literal('テストの結果が、pecot-coordinator の「スキル」の `PC-SKILL-COMMON` の下に表示される'), function (this: CiWorld) {
+  expectNode(this, ['pecot-coordinator', 'スキル', 'PC-SKILL-COMMON', DEVELOPER_TESTS, COMPONENT], { tests: ['pecot-coordinator のテスト'] })
 })
 
-Then(literal('一覧の最上位が、pecot-workflow と pecot-visual の 2 つだけになる'), function (this: CiWorld) {
-  expectNode(this, [], { groups: ['pecot-visual', 'pecot-workflow'] })
+Then(literal('pecot-workflow の「全体」の `PW-ALL-RELIABILITY` に、pecot-workflow の結果だけが表示される'), function (this: CiWorld) {
+  expectNode(this, ['pecot-workflow', '全体', 'PW-ALL-RELIABILITY'], { groups: [DEVELOPER_TESTS] })
+  expectNode(this, ['pecot-workflow', '全体', 'PW-ALL-RELIABILITY', DEVELOPER_TESTS, COMPONENT], { tests: ['pecot-workflow のテスト'] })
 })
 
-Then(literal(`それぞれの project の「${EXTERNAL_INTERFACE}」に、その project のシナリオだけが表示される`), function (this: CiWorld) {
-  for (const project of ['pecot-visual', 'pecot-workflow']) {
-    expectNode(this, [project, 'features', EXTERNAL_INTERFACE, RULE], { tests: [`${project} の${SCENARIO}`] })
-  }
-})
-
-const TWO_RULES = ['1 つ目の Rule', '2 つ目の Rule']
-
-// layer-label.ts が Rule の文を記録することも確かめるため、Cucumber.js を実行して結果を作成する
-Given(literal('機能 `issue_check` の 2 つの Rule に、シナリオの結果が 1 件ずつある'), function (this: CiWorld) {
-  const state = featureRun(this)
-  const results = resultsOf(this, 'pecot-workflow', 'test-features')
-  const directory = path.join(state.runDirectory, 'cucumber')
-  writeFixture({ ...state, fixture: directory, results }, [], true)
-  writeFile(path.join(directory, 'sample.feature'), [
-    'Feature: issue_check',
-    '',
-    ...TWO_RULES.flatMap(rule => [
-      `  Rule: ${rule}`,
-      '',
-      '    @system',
-      `    Scenario: ${rule}の例`,
-      '      When 利用者が次のコマンドを実行する',
-      '        """',
-      '        echo ok',
-      '        """',
-      '',
-    ]),
-  ].join('\n'))
-  const config = path.relative(REPO_ROOT, path.join(directory, 'cucumber.mjs'))
-  const run = runCommand(state, 'pnpm exec cucumber-js --config "$CONFIG"', REPO_ROOT, { CONFIG: config })
-  if (run.exitCode !== 0) throw new Error(`Cucumber.js の実行が失敗しました:\n${run.output}`)
-  suitesOf(this).add('pecot-workflow:test-features')
-  writeRepository(this)
-})
-
-Then(literal('`issue_check` の下に、2 つの Rule の文が表示される'), function (this: CiWorld) {
-  expectNode(this, ['pecot-workflow', 'features', 'issue_check'], { groups: TWO_RULES })
-})
-
-Then(literal('それぞれの Rule の下に、その Rule のシナリオだけが表示される'), function (this: CiWorld) {
-  for (const rule of TWO_RULES) expectNode(this, ['pecot-workflow', 'features', 'issue_check', rule], { tests: [`${rule}の例`] })
+Then(literal('pecot-visual の「全体」の `PV-ALL-RELIABILITY` に、pecot-visual の結果だけが表示される'), function (this: CiWorld) {
+  expectNode(this, ['pecot-visual', '全体', 'PV-ALL-RELIABILITY'], { groups: [SCENARIOS] })
+  expectNode(this, ['pecot-visual', '全体', 'PV-ALL-RELIABILITY', SCENARIOS, 'PV-ALL-RELIABILITY-001', 'PV-ALL-RELIABILITY-001-001'], { tests: ['pecot-visual のシナリオ'] })
 })
 
 Given(/^機能 `pr_check` に、テスト環境に接続(する|しない)シナリオの結果が 1 件ある$/u, function (this: CiWorld, connected: string) {
-  addScenario(this, 'pecot-workflow', connected === 'する' ? 'test-features-github' : 'test-features', { feature: 'pr_check', rule: RULE, name: `接続${connected}シナリオ` })
+  const isConnected = connected === 'する'
+  addScenario(this, 'pecot-workflow', isConnected ? 'test-features-github' : 'test-features', { id: `${PR_CHECK}-001-00${isConnected ? '2' : '1'}`, name: `接続${connected}シナリオ` })
 })
 
-Then(literal('2 件の結果が、pecot-workflow の features にある 1 つの `pr_check` の下に表示される'), function (this: CiWorld) {
-  expectNode(this, ['pecot-workflow'], { groups: ['features'] })
-  expectNode(this, ['pecot-workflow', 'features', 'pr_check', RULE], { tests: ['接続しないシナリオ', '接続するシナリオ'].toSorted((left, right) => left.localeCompare(right)) })
+Then(literal('2 件の結果が、pecot-workflow の「コネクタ」にある 1 つの `PW-MCP-PR_CHECK` の下に表示される'), function (this: CiWorld) {
+  expectNode(this, ['pecot-workflow', MCP], { groups: [PR_CHECK] })
+  expectNode(this, ['pecot-workflow', MCP, PR_CHECK, SCENARIOS, `${PR_CHECK}-001`, `${PR_CHECK}-001-001`], { tests: ['接続しないシナリオ'] })
+  expectNode(this, ['pecot-workflow', MCP, PR_CHECK, SCENARIOS, `${PR_CHECK}-001`, `${PR_CHECK}-001-002`], { tests: ['接続するシナリオ'] })
 })
 
-// 結果は、bats のテストと同じ allure-result.sh で作成する
-Given(literal(`pecot-tools の \`${PUBLISH_FILE}\` に、見出しの無いテストの結果が 1 件ある`), function (this: CiWorld) {
-  const results = resultsOf(this, 'pecot-tools', 'test-release')
-  const script = [
-    'source "$ALLURE_RESULT"',
-    'allure_result_write "$RESULTS" "$TEST_FILE" bats passed "$TEST_NAME" "" 1700000000000 1700000000010 "" "" "" ""',
-  ].join('\n')
-  execFileSync('bash', ['-c', script], {
-    env: {
-      ...process.env,
-      ALLURE_RESULT: path.join(TEST_REPORT, 'allure-result.sh'),
-      RESULTS: results,
-      TEST_NAME: '公開のテスト',
-      TEST_FILE: `plugins/pecot-tools/${PUBLISH_FILE}`,
-      NX_TASK_TARGET_PROJECT: 'pecot-tools',
-      NX_TASK_TARGET_TARGET: 'test-release',
-    },
-  })
-  suitesOf(this).add('pecot-tools:test-release')
-  writeRepository(this)
+Given(literal('pecot-workflow の `issue_check` に、シナリオの結果が 1 件ある'), function (this: CiWorld) {
+  addScenario(this, 'pecot-workflow', 'test-features', { id: `${ISSUE_CHECK}-002-001`, name: 'pecot-workflow のシナリオ' })
 })
 
-Then(literal(`テストの結果が、pecot-tools の release の \`${PUBLISH_FILE}\` の直下に表示される`), function (this: CiWorld) {
-  expectNode(this, ['pecot-tools', 'release', PUBLISH_FILE], { tests: ['公開のテスト'] })
+Then(literal('pecot-workflow の「コネクタ」の下に、`PW-MCP-ISSUE_CHECK` が 1 つだけ表示される'), function (this: CiWorld) {
+  expectNode(this, ['pecot-workflow', MCP], { groups: [ISSUE_CHECK] })
 })
 
-// 前のコミットで記録した結果。テストの実行中に、項目の名前・ID・重大度をラベルに記録していた
-function addBehaviorTest(world: CiWorld): void {
-  const labels = [
-    { name: 'epic', value: 'pecot-workflow' },
-    { name: 'feature', value: BEHAVIOR_ID.replace(/-\d+$/u, '') },
-    { name: 'story', value: BEHAVIOR_ID },
-    { name: 'tag', value: BEHAVIOR_ID },
-    { name: 'severity', value: 'critical' },
-  ]
-  addVitest(world, 'pecot-workflow', 'test-mcp', { file: PR_WAIT_FILE, name: '振る舞いの項目のテスト', labels })
+Then(literal('2 件の結果が、どちらもその下に表示される'), function (this: CiWorld) {
+  expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK, SCENARIOS, `${ISSUE_CHECK}-002`, `${ISSUE_CHECK}-002-001`], { tests: ['pecot-workflow のシナリオ'] })
+  expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK, DEVELOPER_TESTS, COMPONENT], { tests: ['workflow-core のテスト'] })
+})
+
+Then(literal('一覧の最上位に、workflow-core が表示されない'), function (this: CiWorld) {
+  expectNode(this, [], { groups: ['pecot-workflow'] })
+})
+
+Then(literal('テストのファイルのパスと関数の名前が、一覧に表示されない'), function (this: CiWorld) {
+  const names = groupNames(this)
+  if (names.some(name => name.includes(TEST_FILE) || name.includes(HEADING))) throw new Error(`一覧に、ファイルのパスか関数の名前があります: ${names.join(', ')}`)
+})
+
+Then(literal('テストの結果が、ci の「ワークフロー」の `CI-WORKFLOW-RELEASE` の下に表示される'), function (this: CiWorld) {
+  expectNode(this, ['ci', 'ワークフロー', RELEASE, DEVELOPER_TESTS, COMPONENT], { tests: ['pecot-tools のテスト'] })
+})
+
+Then(literal('pecot-tools の下に、そのテストの結果が表示されない'), function (this: CiWorld) {
+  expectNode(this, [], { groups: ['ci'] })
+})
+
+Then(literal('テストの結果が、開発スキルの「スキル」の `DEV_SKILLS-SKILL-SANDBOX_CHECK` の下に表示される'), function (this: CiWorld) {
+  expectNode(this, ['開発スキル', 'スキル', SANDBOX_CHECK, DEVELOPER_TESTS, COMPONENT], { tests: ['pecot-workflow のテスト'] })
+})
+
+const FAILED_PROJECTS: readonly string[] = ['pecot-workflow', 'workflow-core']
+
+Given(literal('pecot-workflow と workflow-core に、pecot-workflow の機能を指定した、重大度が同じテストの失敗の結果が 1 件ずつある'), function (this: CiWorld) {
+  for (const project of FAILED_PROJECTS) addVitest(this, project, 'test-mcp', { feature: ISSUE_CHECK, name: `${project} の失敗`, status: 'failed' })
+})
+
+interface Category {
+  readonly name: string
+  readonly childrenIds?: readonly string[]
 }
 
-Given(literal(`pecot-workflow の \`${PR_WAIT_FILE}\` に、振る舞いの項目の ID があるテストの結果が 1 件ある`), function (this: CiWorld) {
-  addBehaviorTest(this)
-})
-
-Then(literal(`テストの結果が、pecot-workflow の mcp の \`${PR_WAIT_FILE}\` の下に表示される`), function (this: CiWorld) {
-  expectNode(this, ['pecot-workflow', 'mcp', PR_WAIT_FILE], { tests: ['振る舞いの項目のテスト'] })
-})
-
-Then(literal('振る舞いの項目の ID が、一覧に表示されない'), function (this: CiWorld) {
-  const names = groupNames(this)
-  if (names.some(name => name.includes('PW-'))) throw new Error(`一覧に ID があります: ${names.join(', ')}`)
-})
-
-const OUTSIDE = 'テスト環境に接続するシナリオ'
-const OLD_RULE = '変更前の Rule'
-const NEW_RULE = '変更後の Rule'
-const OUTSIDE_TARGET = 'test-features-github'
-
-function scenarioRules(world: CiWorld): string {
-  return path.join(featureRun(world).runDirectory, 'scenarios.json')
+interface Categories {
+  readonly roots: readonly string[]
+  readonly nodes: Readonly<Record<string, Category>>
 }
 
-Given(literal('テスト環境に接続するシナリオの前の結果が、変更前の Rule の文で記録されている'), function (this: CiWorld) {
-  addScenario(this, 'pecot-workflow', OUTSIDE_TARGET, { feature: 'pr_check', rule: OLD_RULE, name: OUTSIDE })
+// 失敗の分類「製品の不具合」の、直下の項目ごとの結果の名前
+function productErrors(world: CiWorld): Record<string, string[]> {
+  const run = featureRun(world)
+  treeOf(run)
+  // eslint-disable-next-line no-restricted-syntax -- Allure が書く categories.json の形を仮定する
+  const { roots, nodes: byId } = json(path.join(run.report, 'widgets', 'categories.json')) as Categories
+  const nodes = new Map(Object.entries(byId))
+  const childrenOf = (id: string): readonly string[] => nodes.get(id)?.childrenIds ?? []
+  const nameOf = (id: string): string => nodes.get(id)?.name ?? ''
+  const leavesOf = (id: string): string[] => childrenOf(id).length === 0 ? [nameOf(id)] : childrenOf(id).flatMap(child => leavesOf(child))
+  const root = roots.find(id => nameOf(id) === '製品の不具合') ?? ''
+  return Object.fromEntries(childrenOf(root).map(id => [nameOf(id), leavesOf(id).toSorted(byName)]))
+}
+
+Then(literal('失敗の分類の「製品の不具合」に、pecot-workflow が 1 つだけ表示される'), function (this: CiWorld) {
+  const names = Object.keys(productErrors(this))
+  if (names.join(',') !== 'epic: pecot-workflow') throw new Error(`「製品の不具合」の項目が pecot-workflow の 1 つではありません: ${names.join(', ')}`)
 })
 
-Given(literal('マージされた PR が、そのシナリオの Rule の文だけを変更している'), function (this: CiWorld) {
-  writeFile(scenarioRules(this), JSON.stringify({ [`plugins/pecot-workflow/features/pr_check.feature#${OUTSIDE}`]: NEW_RULE }))
+Then(literal('2 件の結果が、その下に表示される'), function (this: CiWorld) {
+  const found = Object.values(productErrors(this)).flat()
+  const expected = FAILED_PROJECTS.map(project => `${project} の失敗`).toSorted(byName)
+  if (found.join(',') !== expected.join(',')) throw new Error(`「製品の不具合」の結果が違います: ${found.join(', ')}`)
 })
 
-When(literal('GitHub が、開発版のテストレポートを作成する'), function (this: CiWorld) {
-  const state = featureRun(this)
-  const over = this.subdirectory('no-overlay')
-  const results = resultsOf(this, 'pecot-workflow', OUTSIDE_TARGET)
-  const run = runCommand(state, 'python3 "$OVERLAY" "$BASE" "$OVER" "$RULES" && python3 "$FIXTURE/generate-local.py" --output "$REPORT"', REPO_ROOT, { OVERLAY, BASE: results, OVER: over, RULES: scenarioRules(this) })
-  state.output = run.output
-  state.exitCode = run.exitCode
+const REQUIREMENT = `${ISSUE_CHECK}-002`
+const NUMBERS: readonly string[] = ['001', '002', '003']
+
+// 実行した順と識別子の順が異なる結果にする
+Given(literal('`PW-MCP-ISSUE_CHECK-002` の 3 件のシナリオに、結果が 1 件ずつある'), function (this: CiWorld) {
+  for (const number of NUMBERS.toReversed()) addScenario(this, 'pecot-workflow', 'test-features', { id: `${REQUIREMENT}-${number}`, name: `${number} のシナリオ` })
 })
 
-Then(literal('そのシナリオの前の結果が、変更後の Rule の下に表示される'), function (this: CiWorld) {
-  expectNode(this, ['pecot-workflow', 'features', 'pr_check', NEW_RULE], { tests: [OUTSIDE] })
+Then(literal('`PW-MCP-ISSUE_CHECK` の「シナリオ」の下に、`PW-MCP-ISSUE_CHECK-002` が 1 つだけ表示される'), function (this: CiWorld) {
+  expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK, SCENARIOS], { groups: [REQUIREMENT] })
 })
 
-Then(literal('変更前の Rule の文が、一覧に表示されない'), function (this: CiWorld) {
+Then(literal('その下に、3 件のシナリオの識別子が、識別子の順に表示される'), function (this: CiWorld) {
+  const { order } = nodeAt(this, ['pecot-workflow', MCP, ISSUE_CHECK, SCENARIOS, REQUIREMENT])
+  const expected = NUMBERS.map(number => `${REQUIREMENT}-${number}`)
+  if (order.join(',') !== expected.join(',')) throw new Error(`シナリオの識別子の並びが違います: ${order.join(', ')}`)
+})
+
+Then(literal('それぞれの識別子の下に、そのシナリオの結果だけが表示される'), function (this: CiWorld) {
+  for (const number of NUMBERS) expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK, SCENARIOS, REQUIREMENT, `${REQUIREMENT}-${number}`], { tests: [`${number} のシナリオ`] })
+})
+
+Then(literal('要件の行に、Rule の文が表示されない'), function (this: CiWorld) {
   const names = groupNames(this)
-  if (names.includes(OLD_RULE)) throw new Error(`一覧に、変更前の Rule の文があります: ${names.join(', ')}`)
+  if (names.some(name => name.includes(RULE))) throw new Error(`一覧に、Rule の文があります: ${names.join(', ')}`)
+})
+
+Given(literal('1 つの要件に、コンポーネントテストのシナリオの結果が 1 件ある'), function (this: CiWorld) {
+  addScenario(this, 'pecot-workflow', 'test-features', { id: `${REQUIREMENT}-001`, name: COMPONENT, level: 'component' })
+})
+
+Given(literal('同じ要件に、システム統合テストのシナリオの結果が 1 件ある'), function (this: CiWorld) {
+  addScenario(this, 'pecot-workflow', 'test-features-github', { id: `${REQUIREMENT}-002`, name: 'システム統合テスト', level: 'system-integration' })
+})
+
+Then(literal('2 件の結果が、「シナリオ」の 1 つの要件の下に表示される'), function (this: CiWorld) {
+  expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK, SCENARIOS], { groups: [REQUIREMENT] })
+  expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK, SCENARIOS, REQUIREMENT, `${REQUIREMENT}-001`], { tests: [COMPONENT] })
+  expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK, SCENARIOS, REQUIREMENT, `${REQUIREMENT}-002`], { tests: ['システム統合テスト'] })
+})
+
+Then(literal('「開発者向け」の下に、2 件の結果が表示されない'), function (this: CiWorld) {
+  expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK], { groups: [SCENARIOS] })
+})
+
+Given(literal('機能 `PW-MCP-ISSUE_CHECK` を指定した、コンポーネントテストの結果が 1 件ある'), function (this: CiWorld) {
+  addVitest(this, 'pecot-workflow', 'test-mcp', { feature: ISSUE_CHECK, name: '部品のテスト', level: 'component' })
+})
+
+Given(literal('同じ機能を指定した、コンポーネント統合テストの結果が 1 件ある'), function (this: CiWorld) {
+  addVitest(this, 'pecot-workflow', 'test-mcp', { feature: ISSUE_CHECK, name: '部品の間のテスト', level: 'component-integration' })
+})
+
+Then(literal('`PW-MCP-ISSUE_CHECK` の「開発者向け」の下に、「コンポーネントテスト」と「コンポーネント統合テスト」が表示される'), function (this: CiWorld) {
+  expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK, DEVELOPER_TESTS], { groups: [COMPONENT, COMPONENT_INTEGRATION] })
+})
+
+Then(literal('それぞれの下に、そのテストレベルの結果だけが表示される'), function (this: CiWorld) {
+  expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK, DEVELOPER_TESTS, COMPONENT], { tests: ['部品のテスト'] })
+  expectNode(this, ['pecot-workflow', MCP, ISSUE_CHECK, DEVELOPER_TESTS, COMPONENT_INTEGRATION], { tests: ['部品の間のテスト'] })
 })
 
 Given(literal('pecot-workflow のテストの結果が 1 件ある'), function (this: CiWorld) {
-  addVitest(this, 'pecot-workflow', 'test-mcp', { file: 'cli/tests/a.test.ts', name: 'pecot-workflow のテスト' })
+  addVitest(this, 'pecot-workflow', 'test-mcp', { feature: ISSUE_CHECK, name: 'pecot-workflow のテスト' })
 })
 
 Given(literal('ci に、pecot-workflow のテストより後に実行したテストの結果が 1 件ある'), function (this: CiWorld) {
-  addVitest(this, 'ci', 'test-lib', { file: 'tests/b.test.ts', name: 'ci のテスト' })
+  addVitest(this, 'ci', 'test-lib', { feature: RELEASE, name: 'ci のテスト' })
 })
 
 // 一覧の並び順は画面が決めるので、tree.json でなく、Chromium で開いた画面の並びを読む
@@ -394,16 +439,22 @@ Then(literal('一覧で、ci が pecot-workflow より上に表示される'), a
   if (projects.join(',') !== 'ci,pecot-workflow') throw new Error(`一覧の最上位の並びが、ci、pecot-workflow の順ではありません: ${projects.join(', ')}`)
 })
 
+// テストの実行中に、項目の名前・ID・重大度をラベルに記録していた、前のコミットの結果
 Given(literal('pecot-workflow の分類 mcp に、振る舞いの項目の ID があるテストの結果が 1 件ある'), function (this: CiWorld) {
-  addBehaviorTest(this)
+  const labels = [
+    { name: 'epic', value: 'pecot-workflow' },
+    { name: 'tag', value: BEHAVIOR_ID },
+    { name: 'severity', value: 'critical' },
+  ]
+  addVitest(this, 'pecot-workflow', 'test-mcp', { feature: 'PW-MCP-PR_WAIT', name: '振る舞いの項目のテスト', labels })
 })
 
 Given(literal('pecot-workflow の分類 mcp に、ID の無いテストの結果が 1 件ある'), function (this: CiWorld) {
-  addVitest(this, 'pecot-workflow', 'test-mcp', { file: 'cli/tests/a.test.ts', name: 'ID の無いテスト' })
+  addVitest(this, 'pecot-workflow', 'test-mcp', { feature: 'PW-MCP-PR_WAIT', name: 'ID の無いテスト' })
 })
 
 Given(literal('ja-writing に、テストの結果が 1 件ある'), function (this: CiWorld) {
-  addVitest(this, 'ja-writing', 'test-lib', { file: 'tests/rule.test.ts', name: '規則のテスト' })
+  addVitest(this, 'ja-writing', 'test-lib', { feature: 'JA_WRITING-COMMAND-LINT', name: '規則のテスト' })
 })
 
 function expectSeverities(world: CiWorld, expected: readonly string[]): void {
@@ -419,8 +470,8 @@ Then(literal('テストの結果の重大度が、minor になる'), function (t
   expectSeverities(this, ['minor'])
 })
 
-const TRUNCATED = { file: 'cli/tests/a.test.ts', name: 'step の名前が切り詰められたテスト', uuid: randomUUID() }
-const COMPLETE = { file: 'cli/tests/b.test.ts', name: 'ほかのテスト' }
+const TRUNCATED = { feature: ISSUE_CHECK, name: 'step の名前が切り詰められたテスト', uuid: randomUUID() }
+const COMPLETE = { feature: ISSUE_CHECK, name: 'ほかのテスト' }
 
 Given(literal('テストの結果が 2 件ある'), function (this: CiWorld) {
   for (const test of [TRUNCATED, COMPLETE]) addVitest(this, 'pecot-workflow', 'test-mcp', test)

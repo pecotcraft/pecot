@@ -19,6 +19,8 @@ const PROJECT_NAME = 'sample'
 const DEFAULT_TARGET = 'test-lib'
 // テストが指定する、振る舞いの項目の ID
 const BEHAVIOR_ID = 'PW-ISSUE-CREATE-01'
+// テストのファイルが指定する機能
+const FEATURE = 'LIVING_DOCS-COMMAND-LINT'
 
 const text = z.string()
 const attachmentSchema = z.object({ name: text, source: text })
@@ -112,15 +114,19 @@ function output(world: LivingDocumentsWorld): string {
   return `${world.command?.stdout ?? ''}${world.command?.stderr ?? ''}`
 }
 
-// テストの結果を 1 つ読み取る。結果のファイルが無ければ、vitest の出力を示して失敗する
-function result(world: LivingDocumentsWorld): Result {
+// テストの結果をすべて読み取る。結果のファイルが無ければ、vitest の出力を示して失敗する
+function allResults(world: LivingDocumentsWorld): Result[] {
   const directory = resultsDirectory(world)
   assert.ok(existsSync(directory), `結果のディレクトリが無い。vitest の出力: ${output(world)}`)
   const files = readdirSync(directory).filter(file => file.endsWith('-result.json'))
   const texts = files.map(file => readFileSync(path.join(directory, file), 'utf8'))
-  const results = texts.map(content => resultSchema.parse(JSON.parse(content)))
+  return texts.map(content => resultSchema.parse(JSON.parse(content)))
+}
+
+function result(world: LivingDocumentsWorld): Result {
+  const results = allResults(world)
   const found = results.find(({ name }) => name === TEST_NAME)
-  assert.ok(found, `「${TEST_NAME}」の結果が無い: ${files.join(' ')}`)
+  assert.ok(found, `「${TEST_NAME}」の結果が無い: ${results.map(({ name }) => name).join(' ')}`)
   return found
 }
 
@@ -146,6 +152,11 @@ Given(literal('`describe`「読む」の中に、題が「a を読む」のテ�
 
 Given(literal('`describe`「読む」と `describe`「書く」の中に、題が「a を読む」のテストが 1 つずつある'), function (this: LivingDocumentsWorld) {
   project(this).file = readFileSync(path.join(FIXTURES, 'separate.ts'), 'utf8')
+})
+
+Given(literal('2 件のテストのあるファイルが、機能 `LIVING_DOCS-COMMAND-LINT` を指定している'), function (this: LivingDocumentsWorld) {
+  const content = readFileSync(path.join(FIXTURES, 'feature.template.ts'), 'utf8')
+  project(this).file = content.split('__SOURCE__').join(SOURCE).split('__FEATURE__').join(FEATURE)
 })
 
 Given(/^(?:同じ)?テストが、振る舞いの項目の ID を指定している$/u, function (this: LivingDocumentsWorld) {
@@ -235,6 +246,11 @@ Then(/^重複した名前として、「(.+)」が表示される$/u, function (
 
 Then(literal('結果の説明が、「合計を確認する」になる'), function (this: LivingDocumentsWorld) {
   assert.equal(result(this).description, '合計を確認する')
+})
+
+Then(literal('2 件の結果の機能が、どちらも `LIVING_DOCS-COMMAND-LINT` になる'), function (this: LivingDocumentsWorld) {
+  const features = allResults(this).map(({ labels }) => labels.filter(({ name }) => name === 'feature').map(({ value }) => value))
+  assert.deepEqual(features, [[FEATURE], [FEATURE]])
 })
 
 Then(literal('結果に、振る舞いの項目の ID が無い'), function (this: LivingDocumentsWorld) {
