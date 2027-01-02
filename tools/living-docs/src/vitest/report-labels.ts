@@ -1,7 +1,6 @@
-// テストの結果の layer を、テストのファイルの場所で決める（test-levels.md）。階層と重大度は、テストレポートを作成するときに hierarchy.py が付ける。
+// テストの結果の layer を、テストのファイルの場所で決め（test-levels.md）、feature を、テストのファイルの testFeature の呼び出しから読む。ほかの階層と重大度は、テストレポートを作成するときに hierarchy.py が付ける。
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { LabelName } from 'allure-js-commons'
 import type { TestResult } from 'allure-js-commons'
 import { getProjectRoot } from 'allure-js-commons/sdk/reporter'
 import type { LifecycleListener } from 'allure-js-commons/sdk/reporter'
@@ -46,12 +45,20 @@ export function layerOf(table: readonly LayerRule[], relativePath: string): stri
   return best?.layer
 }
 
-// allure-vitest の reporter の listeners に渡す。layer の無い結果に、書き出す直前に足す。
+const FEATURE_CALL = /^testFeature\((?<quote>['"])(?<id>.*?)\k<quote>\)/mu
+
+// テストのファイルが testFeature で指定した機能の識別子。指定かファイルが無ければ undefined。
+export function featureOf(file: string): string | undefined {
+  return existsSync(file) ? FEATURE_CALL.exec(readFileSync(file, 'utf8'))?.groups?.['id'] : undefined
+}
+
+// allure-vitest の reporter の listeners に渡す。layer か feature の無い結果に、書き出す直前に足す。
 export function reportLabelsListener(
   loadLayers: (projectDirectory: string) => readonly LayerRule[] | undefined = loadLayerTable,
 ): LifecycleListener {
   const projects = new Map<string, string | undefined>()
   const layerTables = new Map<string, readonly LayerRule[] | undefined>()
+  const features = new Map<string, string | undefined>()
   const projectOf = (directory: string): string | undefined => {
     if (!projects.has(directory)) projects.set(directory, findUp(directory, 'project.json'))
     return projects.get(directory)
@@ -63,14 +70,21 @@ export function reportLabelsListener(
     const rules = layerTables.get(project)
     return rules === undefined ? undefined : layerOf(rules, path.relative(project, file).split(path.sep).join('/'))
   }
+  const feature = (file: string): string | undefined => {
+    if (!features.has(file)) features.set(file, featureOf(file))
+    return features.get(file)
+  }
   return {
     // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- 渡された結果を書き換える
     beforeTestResultWrite: (result: TestResult) => {
       const suite = result.labels.find(label => label.name === 'parentSuite')?.value
-      if (suite === undefined || result.labels.some(label => label.name === 'layer')) return
+      if (suite === undefined) return
       // allure-vitest は parentSuite を、getProjectRoot() からのテストのファイルのパスで作る。
-      const value = layer(path.resolve(getProjectRoot(), suite))
-      if (value !== undefined) result.labels.push({ name: LabelName.LAYER, value })
+      const file = path.resolve(getProjectRoot(), suite)
+      for (const [name, read] of [['layer', layer], ['feature', feature]] as const) {
+        const value = result.labels.some(label => label.name === name) ? undefined : read(file)
+        if (value !== undefined) result.labels.push({ name, value })
+      }
     },
   }
 }

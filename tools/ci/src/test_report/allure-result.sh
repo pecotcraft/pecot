@@ -64,7 +64,7 @@ allure_result_layer() {
 
 # allure_result_feature <ファイル>: bats のファイルのタグ（# bats file_tags=feature:<機能の識別子>）から、機能の識別子を印字する。
 allure_result_feature() {
-    sed -nE 's/^# bats file_tags=(.*,)?feature:([A-Z0-9_-]+).*/\2/p' "$1" 2> /dev/null | head -n 1
+    sed -nE 's/^# bats file_tags=(.*,)?[[:space:]]*feature:([A-Z0-9_-]+).*/\2/p' "$1" 2> /dev/null | head -n 1
 }
 
 # allure_result_write: 結果を 1 件書く。引数は、結果のディレクトリ・相対パス・枠組み・status・題の順。

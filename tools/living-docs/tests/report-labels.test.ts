@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vites
 import { z } from 'zod'
 import { osName } from '../src/vitest/allure-reporter.js'
 import { attachJson, attachOutput } from '../src/vitest/attach.js'
-import { findUp, layerOf, loadLayerTable, reportLabelsListener } from '../src/vitest/report-labels.js'
+import { featureOf, findUp, layerOf, loadLayerTable, reportLabelsListener } from '../src/vitest/report-labels.js'
 import type { LayerRule } from '../src/vitest/report-labels.js'
 import { givenStepSync, thenStepSync, whenStepSync } from '../src/vitest/step.js'
 import { explains } from '../src/vitest/explains.js'
@@ -53,7 +53,7 @@ const childResultSchema = z.object({
 })
 
 // テストレポートを作成するときに付けるラベルと、振る舞いの項目の ID を記録するラベル
-const UNRECORDED: ReadonlySet<string> = new Set(['epic', 'category', 'feature', 'story', 'severity', 'tag'])
+const UNRECORDED: ReadonlySet<string> = new Set(['epic', 'category', 'story', 'severity', 'tag'])
 
 function readChildResult(file: string): z.infer<typeof childResultSchema> {
   const data: unknown = JSON.parse(readFileSync(file, 'utf8'))
@@ -153,6 +153,30 @@ describe('layerOf', () => {
   })
 })
 
+describe('featureOf', () => {
+  it.for([
+    { name: 'testFeature を呼ぶファイル', source: 'import { it } from \'vitest\'\n\ntestFeature(\'CI-WORKFLOW-RELEASE\')\n', expected: 'CI-WORKFLOW-RELEASE' },
+    { name: '二重引用符で testFeature を呼ぶファイル', source: 'testFeature("CI-WORKFLOW-RELEASE");\n', expected: 'CI-WORKFLOW-RELEASE' },
+    { name: 'testFeature を呼ばないファイル', source: 'it(\'例\', () => {})\n', expected: undefined },
+    { name: '無いファイル', source: undefined, expected: undefined },
+  ])('$name からは、$expected を返す', async ({ name, source, expected }) => {
+    await explains(`テストのファイルから機能の識別子を読む \`featureOf\` のテストです。${name}の場合に、\`${String(expected)}\` を返すことを確認します。`)
+    const file = givenStepSync('テストのファイルのパスがある', () => {
+      const directory = mkdtempSync(path.join(tmpdir(), 'living-docs-feature-of-'))
+      onTestFinished(() => {
+        rmSync(directory, { recursive: true, force: true })
+      })
+      const created = path.join(directory, 'a.test.ts')
+      if (source !== undefined) writeFileSync(created, source)
+      return created
+    })
+    const feature = whenStepSync('機能の識別子を読む', () => featureOf(file))
+    thenStepSync('testFeature に指定した識別子を返し、指定が無ければ undefined を返す', () => {
+      expect(feature).toBe(expected)
+    })
+  })
+})
+
 describe('loadLayerTable', () => {
   it('コメントと空行と、2 つに分かれない行を読み飛ばし、規則を書いた順に返す', async () => {
     await explains('project の root の `test-levels.txt` を読む `loadLayerTable` のテストです。`#` の行・空行・欄の数の違う行を除き、残りの行をテストレベルとパスの規則として返すことを確認します。')
@@ -209,22 +233,23 @@ describe('子の vitest の結果', () => {
   })
 
   it.for([
-    { name: '通る', status: Status.PASSED, file: 'outcomes.fixture.ts' },
-    { name: '落ちる', status: Status.FAILED, file: 'outcomes.fixture.ts' },
-    { name: '本体で skip する', status: Status.SKIPPED, file: 'outcomes.fixture.ts' },
-    { name: 'beforeAll の後に動く', status: Status.SKIPPED, file: 'before-all.fixture.ts' },
-    { name: '振る舞いの項目の ID を指定する', status: Status.PASSED, file: 'outcomes.fixture.ts' },
-  ])('「$name」の結果は、テストのファイルのパスを持ち、階層・重大度・ID のラベルを持たない', async ({ name, status, file }) => {
-    await explains(`子の vitest を Allure の reporter 付きで実行したときの結果のテストです。「${name}」の結果に、テストのファイルのパスが 1 つだけ記録されることを確認します。階層と重大度は、テストレポートを作成するときに付けるので、結果に無いことも確認します。`)
+    { name: '通る', status: Status.PASSED, file: 'outcomes.fixture.ts', features: [] },
+    { name: '落ちる', status: Status.FAILED, file: 'outcomes.fixture.ts', features: [] },
+    { name: '本体で skip する', status: Status.SKIPPED, file: 'outcomes.fixture.ts', features: [] },
+    { name: 'beforeAll の後に動く', status: Status.SKIPPED, file: 'before-all.fixture.ts', features: ['CI-WORKFLOW-RELEASE'] },
+    { name: '振る舞いの項目の ID を指定する', status: Status.PASSED, file: 'outcomes.fixture.ts', features: [] },
+  ])('「$name」の結果は、テストのファイルのパスと、ファイルに指定した機能を持ち、ほかの階層・重大度・ID のラベルを持たない', async ({ name, status, file, features }) => {
+    await explains(`子の vitest を Allure の reporter 付きで実行したときの結果のテストです。「${name}」の結果に、テストのファイルのパスが 1 つだけ記録され、\`testFeature\` で指定した機能も、指定したファイルの結果だけに記録されることを確認します。ほかの階層と重大度は、テストレポートを作成するときに付けるので、結果に無いことも確認します。`)
     const results = givenStepSync('子の vitest を Allure の reporter 付きで実行した結果がある', () => childResults())
     const found = whenStepSync('名前で結果を探し、ラベルを添付する', () => {
       const matched = results.find(result => result.name === name)
       attachJson(`「${name}」の結果のラベル`, matched?.labels)
       return matched
     })
-    thenStepSync('状態とファイルのパスが合い、階層・重大度・ID のラベルが無い', () => {
+    thenStepSync('状態・ファイルのパス・機能が合い、ほかの階層・重大度・ID のラベルが無い', () => {
       expect(found?.status).toBe(status)
       expect(found?.labels.filter(label => label.name === 'parentSuite').map(label => path.basename(label.value))).toEqual([file])
+      expect(found?.labels.filter(label => label.name === 'feature').map(label => label.value)).toEqual(features)
       expect(found?.labels.filter(label => UNRECORDED.has(label.name))).toEqual([])
     })
   })

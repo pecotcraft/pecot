@@ -285,6 +285,7 @@ def test_host_and_thread_labels(tmp_path: Path) -> None:
     [
         pytest.param("feature:CI-WORKFLOW-RELEASE", False, id="通る"),
         pytest.param("component,feature:CI-WORKFLOW-RELEASE", False, id="ほかのタグもある"),
+        pytest.param("component, feature:CI-WORKFLOW-RELEASE", False, id="タグの間に空白がある"),
         pytest.param("feature:CI-WORKFLOW-RELEASE", True, id="読み込めない"),
     ],
 )
