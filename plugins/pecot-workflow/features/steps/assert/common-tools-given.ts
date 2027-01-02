@@ -196,8 +196,8 @@ Given('Git リポジトリの `origin` の URL が、`\\/srv\\/git\\/demo.git` �
   finishRepository(this, '/srv/git/demo.git')
 })
 
-function branchOf(reference: string): Record<string, unknown> {
-  return { ref: reference, sha: '0123456789abcdef0123456789abcdef01234567', repo: { full_name: 'acme/demo' } }
+function branchOf(reference: string, sha: string): Record<string, unknown> {
+  return { ref: reference, sha, repo: { full_name: 'acme/demo' } }
 }
 
 // マージの後の片付けに指定する、公式の MCP の読み取りの結果
@@ -210,6 +210,8 @@ export function mergedReadsOf(world: World): Readonly<Record<string, unknown>> {
 }
 
 Given('`acme\\/demo` に、マージ済みの PR `#21` がある', function (this: World) {
+  // finishRepository が作成した clone の commit
+  const shaOf = (branch: string): string => git(stateOf(this).server?.cwd ?? '', ['rev-parse', branch]).trim()
   const pullRequest = {
     number: 21,
     title: 'PR 21',
@@ -218,10 +220,10 @@ Given('`acme\\/demo` に、マージ済みの PR `#21` がある', function (thi
     draft: false,
     merged: true,
     html_url: 'https://github.com/acme/demo/pull/21',
-    head: branchOf('feat/demo/12'),
-    base: branchOf('main'),
+    head: branchOf('feat/demo/12', shaOf('feat/demo/12')),
+    base: branchOf('main', shaOf('main')),
   }
-  MERGED_READS.set(this, { pull_request: pullRequest, blocking: [{ issue: 'acme/demo/12', result: { issues: [] } }], children: [] })
+  MERGED_READS.set(this, { pull_request: pullRequest, open_pull_requests: [[]] })
 })
 
 // 同じプロセスのサーバ
