@@ -38,10 +38,6 @@ export interface PullRequestForFinish {
   readonly head_ref: string
   readonly base_ref: string
   readonly is_draft: boolean
-  /**
-  マージの時刻。マージされていなければ undefined
-  */
-  readonly merged_at?: string | undefined
   readonly closing_issues: readonly { readonly owner: string, readonly repository: string, readonly number: number }[]
   /**
   base のリポの既定ブランチ。空のリポなどで無ければ undefined
@@ -116,7 +112,6 @@ export class PullsApi extends IssuesApi {
   */
   async getPullRequestForFinish(owner: string, repository: string, number: number): Promise<PullRequestForFinish> {
     const pullRequest = await this.fetchPullRequest(QUERY_GET_PULL_REQUEST_FOR_FINISH, owner, repository, number)
-    const mergedAt = jsonField(pullRequest, 'mergedAt')
     const defaultBranch = jsonField(jsonField(jsonField(pullRequest, 'baseRepository'), 'defaultBranchRef'), 'name')
     return {
       state: requireString(jsonField(pullRequest, 'state'), 'pullRequest.state'),
@@ -124,7 +119,6 @@ export class PullsApi extends IssuesApi {
       head_ref: requireString(jsonField(pullRequest, 'headRefName'), 'pullRequest.headRefName'),
       base_ref: requireString(jsonField(pullRequest, 'baseRefName'), 'pullRequest.baseRefName'),
       is_draft: requiresBoolean(jsonField(pullRequest, 'isDraft'), 'pullRequest.isDraft'),
-      ...typeof mergedAt === 'string' && { merged_at: mergedAt },
       closing_issues: truthyNodes(jsonField(pullRequest, 'closingIssuesReferences')).map((issue) => {
         const issueRepository = jsonField(issue, 'repository')
         return {

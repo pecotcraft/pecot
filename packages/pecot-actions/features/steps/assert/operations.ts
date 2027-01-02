@@ -8,7 +8,7 @@ import { ATTACH_BRANCH, ISSUE, PARENT_PULL_REQUEST, PULL_REQUEST, RENDER_BRANCH,
 import { SANDBOX_TIMEOUT, sandboxWorldOf, testMethodOf } from '../../support/test-methods.js'
 import { templateOf } from '../../support/workflow-file.js'
 import { placeTemplate, receiveEvent, registerApp, requireJob, runGithubOpsAction } from './workflow-conditions.js'
-import { FIELD_OPTIONS, NEW_FIELDS, placeWorkflow, prepareRepositorySettings, prepareWorkflowSetup, pushAfterComment, requireAppRegistered, requireConcurrentSync, requireReviewed, runOnEvent, startManualSync, startOtherSync, startWaitingSync } from './workflow-runs.js'
+import { FIELD_OPTIONS, finishManually, NEW_FIELDS, placeWorkflow, prepareRepositorySettings, prepareWorkflowSetup, pushAfterComment, requireAppRegistered, requireConcurrentSync, requireReviewed, runOnEvent, startManualSync, startOtherSync, startWaitingSync } from './workflow-runs.js'
 
 const DEPENDABOT_BRANCH = 'dependabot/npm_and_yarn/x'
 const RENOVATE = 'renovate[bot]'
@@ -148,13 +148,27 @@ When('利用者が、その PR のブランチに commit を push する', async
   await start(this, pullRequestEvent('synchronize', MAINTAINER, pullRequestFactsOf(this)))
 })
 
-When(/^利用者が、(?:その )?PR をマージする$/, { timeout: MERGE_TIMEOUT }, async function (this: World) {
-  const sandbox = sandboxWorldOf(this)
+async function merge(world: World): Promise<void> {
+  const sandbox = sandboxWorldOf(world)
   if (sandbox !== undefined) {
     await startMerge(sandbox)
     return
   }
-  await start(this, pullRequestEvent('closed', MAINTAINER, pullRequestFactsOf(this)))
+  await start(world, pullRequestEvent('closed', MAINTAINER, pullRequestFactsOf(world)))
+}
+
+When(/^利用者が、(?:その )?PR をマージする$/, { timeout: MERGE_TIMEOUT }, async function (this: World) {
+  await merge(this)
+})
+
+When('利用者が、ブランチ `{word}` の PR をマージする', { timeout: MERGE_TIMEOUT }, async function (this: World, branch: string) {
+  const pull = pullRequestFactsOf(this)
+  if (pull.branch !== branch) throw new Error(`用意した PR のブランチが、${branch} でなく ${pull.branch} です`)
+  await merge(this)
+})
+
+When('利用者のワークフローが、その PR を指定して `session-finish` を実行する', async function (this: World) {
+  await finishManually(this)
 })
 
 When(/^(書き込みの権限を持つ人|読み取りの権限だけを持つ人)が、その PR に `(.+)` とコメントする$/, async function (this: World, person: string, body: string) {

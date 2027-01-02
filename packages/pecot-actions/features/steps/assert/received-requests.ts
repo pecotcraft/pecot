@@ -9,6 +9,7 @@ import { requireInterval } from '../../../../../libs/workflow-core/tests/_helper
 import { overlappedPositions } from '../../../../../libs/workflow-core/tests/_helpers/fake-github/request-order.js'
 import { ATTACH_BRANCH, FIELDS, PULL_REQUEST, REPOSITORY, TOKEN_ISSUE_PATH, TOKEN_REVOKE_PATH } from '../../support/repository-responses.js'
 import { boardScenarioOf, onlyCard } from '../../support/board.js'
+import { closingKeywordsOf, pullRequestOf } from '../../support/pull-request.js'
 import { receivedRequests } from '../../support/received-requests.js'
 import type { ReceivedRequest } from '../../support/received-requests.js'
 import { TRACKER } from '../../support/tracker.js'
@@ -106,11 +107,15 @@ Then('添付の完了から削除の要求までの間隔が、1 秒以上にな
   requireInterval('添付の完了から削除の要求の受信までの時間', [attachedAt(this), deletion.timing.receivedAt])
 })
 
-const READS = new Map([['前提', ['GetIssuePrerequisites']], ['カードと前提', ['GetIssueBoardItem', 'GetIssuePrerequisites']]])
+Then(/^GitHub が、(#[\d・#]+) の前提の読み取りの要求を受信する$/u, function (this: World, issues: string) {
+  requireReceived(this, label => label.startsWith('GetIssuePrerequisites '), issues.split('・').map(issue => `GetIssuePrerequisites ${issue}`))
+})
 
-Then(/^GitHub が、(#[\d・#]+) の(前提|カードと前提)の読み取りの要求を受信する$/u, function (this: World, issues: string, target: string) {
-  const operations = READS.get(target) ?? []
-  requireReceived(this, label => operations.some(operation => label.startsWith(`${operation} `)), operations.flatMap(operation => issues.split('・').map(issue => `${operation} ${issue}`)))
+Then('GitHub が、{int} 件の Issue の読み取りとクローズの要求を受信する', function (this: World, count: number) {
+  const numbers = closingKeywordsOf(pullRequestOf(this))
+  if (numbers.length !== count) throw new Error(`PR の本文のキーワードの Issue が ${String(count)} 件ではありません: ${String(numbers.length)} 件`)
+  const close = `PATCH /repos/${REPOSITORY}/issues/`
+  requireReceived(this, label => label.startsWith('GetIssueKind ') || label.startsWith(close), numbers.flatMap(number => [`GetIssueKind #${String(number)}`, `${close}${String(number)}`]))
 })
 
 Then('GitHub が、各要求を、前の要求への応答の後に受信する', function (this: World) {

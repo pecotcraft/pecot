@@ -32,14 +32,12 @@ const OPERATION_TABLE: readonly (readonly [string, string])[] = [
   // 構造は GetIssueSlim から blockedBy を除いたもの。query に書いた名前で引く。識別子は重ならない
   ['repository.issue{number,state,title,body,comments,parent,subIssues,linkedBranches,timelineItems}|commentLimit,number,owner,repo#named', 'GetIssueSlimWithoutBlockedBy'],
   ['repository.issue.subIssues{nodes,pageInfo}|after,number,owner,repo', 'GetSubIssuesPage'],
-  ['repository.pullRequest{number,state,body,headRefName,baseRefName,isDraft,mergedAt,closingIssuesReferences,baseRepository}|number,owner,repo', 'GetPullRequestForFinish'],
+  ['repository.pullRequest{number,state,body,headRefName,baseRefName,isDraft,closingIssuesReferences,baseRepository}|number,owner,repo', 'GetPullRequestForFinish'],
   ['repository.pullRequests{pageInfo,nodes}|after,owner,repo', 'ListOpenPullRequests'],
   ['addBlockedBy{issue,blockingIssue}|blockingIssueId,issueId', 'AddBlockedBy'],
   ['removeBlockedBy{issue,blockingIssue}|blockingIssueId,issueId', 'RemoveBlockedBy'],
   ['repository.issue{id,number,state,title,repository,issueType,subIssues,projectItems,linkedBranches,closedByPullRequestsReferences,body,parent,blockedBy}|blockedByFirst,labelFieldName,number,owner,repo', 'GetIssuePrerequisites'],
   ['repository.pullRequests{pageInfo,nodes}|headRefName,owner,repo', 'ListPullRequestsByHead'],
-  ['repository.issue.blocking{totalCount,nodes}|blockingFirst,number,owner,repo', 'GetIssueBlockingReferences'],
-  ['repository.issue{number,title,state,url,repository,projectItems}|number,owner,repo', 'GetIssueBoardItem'],
   ['repositoryOwner{__typename,databaseId,projectV2}|owner,projectNumber', 'GetProjectViewTarget'],
 ]
 

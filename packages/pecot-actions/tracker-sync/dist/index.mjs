@@ -19026,7 +19026,6 @@ const QUERY_GET_PULL_REQUEST_FOR_FINISH = `query ($owner: String!, $repo: String
       headRefName
       baseRefName
       isDraft
-      mergedAt
       closingIssuesReferences(first: 10) {
         nodes {
           number
@@ -19278,70 +19277,6 @@ const QUERY_LIST_PULL_REQUESTS_BY_HEAD = `query ($owner: String!, $repo: String!
 }
 
 ${PULL_REQUEST_FIELDS}`;
-const BLOCKED_BY_REFERENCE_FIELDS = `fragment BlockedByReferenceFields on Issue {
-  id
-  number
-  state
-  repository {
-    owner {
-      login
-    }
-    name
-  }
-}`;
-// その Issue を前提にしている Issue（blocking）の参照。PR を作った後に、待つ側の Issue を絞るために読む
-const QUERY_GET_ISSUE_BLOCKING_REFERENCES = `query ($owner: String!, $repo: String!, $number: Int!, $blockingFirst: Int!) {
-  repository(owner: $owner, name: $repo) {
-    issue(number: $number) {
-      blocking(first: $blockingFirst) {
-        totalCount
-        nodes {
-          ...BlockedByReferenceFields
-        }
-      }
-    }
-  }
-}
-
-${BLOCKED_BY_REFERENCE_FIELDS}`;
-// Issue 1 件の、指定のプロジェクトの項目と進行の列。ボード全体を読まずに、列を動かす対象を読む
-const QUERY_GET_ISSUE_BOARD_ITEM = `query ($owner: String!, $repo: String!, $number: Int!) {
-  repository(owner: $owner, name: $repo) {
-    issue(number: $number) {
-      number
-      title
-      state
-      url
-      repository {
-        owner {
-          login
-        }
-        name
-      }
-      projectItems(first: 20, includeArchived: false) {
-        nodes {
-          id
-          project {
-            id
-          }
-          fieldValues(first: 20) {
-            nodes {
-              ... on ProjectV2ItemFieldSingleSelectValue {
-                field {
-                  ... on ProjectV2SingleSelectField {
-                    id
-                    name
-                  }
-                }
-                name
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-}`;
 // Lanes のビューを作る先。所有者の種類と個人の数値の id（REST のパス）、ビューの名前、欄の databaseId
 const QUERY_GET_PROJECT_VIEW_TARGET = `query ($owner: String!, $projectNumber: Int!) {
   repositoryOwner(login: $owner) {
@@ -19495,17 +19430,6 @@ function readBlockedBy(target, projectId, fieldNames, errorMessages = []) {
         return { kind: 'read-failed', reason: `blockedBy returned ${String(nodes.length)} of ${String(total)} issues` };
     const [gap] = [target, ...nodes].flatMap(issue => connectionShortfalls(issue));
     return gap === undefined ? { kind: 'ok', issues: nodes.map(node => readIssue(node, projectId, fieldNames)) } : { kind: 'read-failed', reason: gap };
-}
-/**
-前提 1 件の参照（node ID・番号・リポ・状態）。node は BlockedByReferenceFields の形
-*/
-function readIssueReference(node) {
-    return {
-        id: requireString$1(jsonField(node, 'id'), 'blockedBy.nodes.id'),
-        repository: readRepository(node, 'blockedBy.nodes'),
-        number: requireNumber(jsonField(node, 'number'), 'blockedBy.nodes.number'),
-        state: readState(node, ['OPEN', 'CLOSED'], 'blockedBy.nodes'),
-    };
 }
 
 // ボードの一覧の応答を変換し、判定の入力にする。
@@ -20172,32 +20096,6 @@ class ProjectsApi extends ReposApi {
         return item === undefined ? undefined : requireString$1(jsonField(item, 'id'), 'projectItems.nodes.id');
     }
     /**
-    Issue 1 件の、指定のプロジェクトの項目を、readBoard の一覧の項目と同じ形で返す（札は含めない）。
-    workflow は進行の列の値で、空なら null。Issue やリポジトリが無い、またはプロジェクトに無ければ undefined
-    */
-    async getIssueBoardItem(projectId, owner, repository, issueNumber, workflowFieldId) {
-        const result = await this.executeGraphql(QUERY_GET_ISSUE_BOARD_ITEM, { owner, repo: repository, number: issueNumber });
-        const issue = jsonField(jsonField(result, 'repository'), 'issue');
-        if (!isTruthy(issue))
-            return undefined;
-        const item = truthyNodes(jsonField(issue, 'projectItems')).find(node => jsonField(jsonField(node, 'project'), 'id') === projectId);
-        if (item === undefined)
-            return undefined;
-        const workflow = extractFieldValueById(item, workflowFieldId);
-        const owning = jsonField(issue, 'repository');
-        return {
-            id: requireString$1(jsonField(item, 'id'), 'projectItems.nodes.id'),
-            workflow: typeof workflow === 'string' ? workflow : JSON_NULL,
-            title: jsonField(issue, 'title') ?? '',
-            content: {
-                number: jsonField(issue, 'number') ?? JSON_NULL,
-                state: jsonField(issue, 'state') ?? JSON_NULL,
-                url: jsonField(issue, 'url') ?? JSON_NULL,
-                repository: `${requireString$1(jsonField(jsonField(owning, 'owner'), 'login'), 'issue.repository.owner.login')}/${requireString$1(jsonField(owning, 'name'), 'issue.repository.name')}`,
-            },
-        };
-    }
-    /**
     プロジェクトアイテムで値が入っている単一選択フィールドの ID を取る。アイテムが見つからなければ空
     */
     async getItemSetFieldIds(projectId, owner, repository, issueNumber, itemId) {
@@ -20351,7 +20249,7 @@ function isIssueTypeSchemaError(error) {
     return isSchemaError(error) && error.message.includes('issueType');
 }
 const DEPENDENCIES_UNSUPPORTED = 'this GitHub Enterprise Server does not support issue dependencies (blockedBy); version 3.19 or later is required';
-// 依存関係のフィールド（blockedBy・blocking・addBlockedBy・removeBlockedBy）と issueType に対応しない GHES（3.19 より前）。
+// 依存関係のフィールド（blockedBy・addBlockedBy・removeBlockedBy）と issueType に対応しない GHES（3.19 より前）。
 // そのスキーマの失敗なら、分かる失敗に替える
 function asDependenciesError(error) {
     return isSchemaError(error) && /blockedBy|blocking|issueType/iu.test(error.message) ? new DependenciesUnsupportedError(DEPENDENCIES_UNSUPPORTED, { cause: error }) : error;
@@ -20359,24 +20257,6 @@ function asDependenciesError(error) {
 // 部分エラーのうち、対象の Issue の blockedBy の下のもの
 function isBlockedByPath(path) {
     return path[0] === 'repository' && path[1] === 'issue' && path[2] === 'blockedBy';
-}
-// 部分エラーのうち、対象の Issue の blocking の下のもの
-function isBlockingPath(path) {
-    return path[0] === 'repository' && path[1] === 'issue' && path[2] === 'blocking';
-}
-// GitHub は無い Issue・リポを、data の null と、その道筋の NOT_FOUND の errors で返す。null を見て GitHubNotFoundError にする
-function isIssueOrRepositoryPath(path) {
-    return path[0] === 'repository' && (path.length === 1 || (path[1] === 'issue' && path.length === 2));
-}
-// blockedBy（または blocking）の connection を参照にする。件数が足りないのは呼ぶ側が見るので、ここでは失敗にしない
-function readBlockedByReferences(connection, field = 'blockedBy') {
-    if (!isTruthy(connection))
-        return { kind: 'read-failed', reason: `${field} is null` };
-    const nodes = asArray(jsonField(connection, 'nodes'));
-    if (nodes.some(node => !isTruthy(node)))
-        return { kind: 'read-failed', reason: `${field} has a null node` };
-    const issues = nodes.map(node => readIssueReference(node));
-    return { kind: 'ok', total: requireNumber(jsonField(connection, 'totalCount'), `${field}.totalCount`), issues };
 }
 function numberOrUndefined(value) {
     return typeof value === 'number' ? value : undefined;
@@ -20462,7 +20342,7 @@ class IssuesApi extends ProjectsApi {
     }
     // issueType フィールド非対応の GHES 用の判定
     async getIssueKindPhase1(owner, repository, number) {
-        const result = await this.executeGraphql(QUERY_GET_ISSUE_KIND_PHASE1, { owner, repo: repository, number });
+        const result = await this.queryIssue(QUERY_GET_ISSUE_KIND_PHASE1, { owner, repo: repository, number });
         const issue = issueNode(result, owner, repository, number);
         return {
             number: requireNumber(jsonField(issue, 'number'), 'issue.number'),
@@ -20633,31 +20513,13 @@ class IssuesApi extends ProjectsApi {
         };
     }
     /**
-    その Issue を前提にしている Issue（blocking 先頭 blockingFirst 件）の参照と、全体の件数を読む。
-    total が issues の数より多ければ、読めなかった分がある。blocking の部分エラーと null の node は read-failed。
-    Issue の依存関係に対応しない GHES は DependenciesUnsupportedError
-    */
-    async getIssueBlockingReferences(owner, repository, number, blockingFirst = MAX_BLOCKED_BY) {
-        let outcome;
-        try {
-            const variables = { owner, repo: repository, number, blockingFirst };
-            outcome = await this.executeGraphqlTolerating(QUERY_GET_ISSUE_BLOCKING_REFERENCES, variables, path => isBlockingPath(path) || isIssueOrRepositoryPath(path));
-        }
-        catch (error) {
-            throw asDependenciesError(error);
-        }
-        const issue = issueNode(outcome.data, owner, repository, number);
-        const messages = outcome.errors.filter(error => isBlockingPath(asArray(error['path']))).map(error => stringOrEmpty(jsonField(error, 'message')));
-        return messages.length > 0 ? { kind: 'read-failed', reason: `blocking could not be read: ${messages.join('; ')}` } : readBlockedByReferences(jsonField(issue, 'blocking'), 'blocking');
-    }
-    /**
     Issue 種別を軽く取る。issueType フィールドに対応しない GHES では、subIssues だけで判定する
     */
     async getIssueKind(owner, repository, number) {
         const variables = { owner, repo: repository, number };
         let result;
         try {
-            result = await this.executeGraphql(QUERY_GET_ISSUE_KIND, variables);
+            result = await this.queryIssue(QUERY_GET_ISSUE_KIND, variables);
         }
         catch (error) {
             if (isIssueTypeSchemaError(error)) {
@@ -20796,7 +20658,6 @@ class PullsApi extends IssuesApi {
     */
     async getPullRequestForFinish(owner, repository, number) {
         const pullRequest = await this.fetchPullRequest(QUERY_GET_PULL_REQUEST_FOR_FINISH, owner, repository, number);
-        const mergedAt = jsonField(pullRequest, 'mergedAt');
         const defaultBranch = jsonField(jsonField(jsonField(pullRequest, 'baseRepository'), 'defaultBranchRef'), 'name');
         return {
             state: requireString$1(jsonField(pullRequest, 'state'), 'pullRequest.state'),
@@ -20804,7 +20665,6 @@ class PullsApi extends IssuesApi {
             head_ref: requireString$1(jsonField(pullRequest, 'headRefName'), 'pullRequest.headRefName'),
             base_ref: requireString$1(jsonField(pullRequest, 'baseRefName'), 'pullRequest.baseRefName'),
             is_draft: requiresBoolean(jsonField(pullRequest, 'isDraft'), 'pullRequest.isDraft'),
-            ...typeof mergedAt === 'string' && { merged_at: mergedAt },
             closing_issues: truthyNodes(jsonField(pullRequest, 'closingIssuesReferences')).map((issue) => {
                 const issueRepository = jsonField(issue, 'repository');
                 return {

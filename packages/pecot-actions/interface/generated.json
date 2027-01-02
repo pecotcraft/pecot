@@ -224,7 +224,7 @@
     {
       "id": "PA-SESSION-FINISH",
       "name": "session finish",
-      "description": "Clean up on GitHub after a merged PR. Close the Issues the PR closes (except Epics) and move the Issues waiting for them on the board. It does not delete branches.",
+      "description": "Close the Issues of a merged PR. The Issues are those linked to the PR, those named by a closing keyword in its body, and the one whose number ends the branch name after a slash. Epics and closed Issues are left as they are.",
       "surfaces": {
         "action": {
           "path": "packages/pecot-actions/session-finish"
@@ -235,22 +235,13 @@
       "input": {
         "type": "object",
         "properties": {
-          "dry-run": {
-            "type": "string",
-            "default": "false",
-            "description": "Dry-run (do not actually clean up)"
-          },
           "pr": {
             "type": "string",
             "description": "PR number in the repository of the workflow, or owner/repo/N"
           },
-          "project": {
-            "type": "string",
-            "description": "Name of the project config under .pecot/config/projects (without .json). Without it, the config that includes the target repository; when several do, the active one among them"
-          },
           "token": {
             "type": "string",
-            "description": "Token to close the Issues and write the project board (the App token or PAT of the workflow)"
+            "description": "Token to read the PR and close the Issues (Issues write, Pull requests read)"
           }
         },
         "required": [

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- 引数の型は readonly にできない */
-// ボードの Issue の読み取り・判定と、列と札の動かし方。board sync と session finish が共有する。
+// ボードの Issue の読み取り・判定と、列と札の動かし方。board sync が使う。
 import { decideBoardMove } from '../domain/board-move.js'
 import type { BoardMove, MissingValue } from '../domain/board-move.js'
 import { getOptionId } from '../domain/config.js'
@@ -28,11 +28,6 @@ import type { Output } from './output.js'
 board sync と pr create が判定し直す列
 */
 export const SYNCED_COLUMNS: ReadonlySet<string> = new Set(['Ready', 'Blocked', 'Active', 'In Review'])
-
-/**
-列と札を後から直す手段。board sync は pecot-actions の board-sync に移ったので、それを呼ぶワークフローを手で起動する
-*/
-export const BOARD_SYNC_WORKFLOW = 'the pecot-board-sync workflow (Run workflow on its page in the Actions tab)'
 
 /**
 動かす先の値がボードに無いときの warning の文

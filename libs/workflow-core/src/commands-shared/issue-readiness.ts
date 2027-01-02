@@ -1,4 +1,4 @@
-// Issue の着手の可否の読み取り。前提を読み、判定する。board sync・session finish が使う。
+// Issue の着手の可否の読み取り。前提を読み、判定する。board sync が使う。
 // 流れは getIssuePrerequisites → readWaitsForMerge → toIssueFacts → judgeReadiness。
 
 import { findRepository, workflowFieldId } from '../domain/config.js'
@@ -278,32 +278,4 @@ export async function judgeSnapshot(client: Readonly<GitHubClient>, snapshot: Re
     parent: snapshot.parent,
     readiness,
   }
-}
-
-/**
-判定済みの Issue の前提を assume で置き換え、同じ judgeSnapshot で判定し直す。API は、スタックした並びを引き足すときだけ呼ぶ
-*/
-export async function judgeAssuming(
-  client: Readonly<GitHubClient>,
-  config: ProjectConfig,
-  judged: Readonly<JudgedIssue>,
-  assume: (prerequisites: readonly Prerequisite[]) => readonly Prerequisite[],
-  cache: ReadinessCache,
-): Promise<IssueReadiness> {
-  const { repository } = judged.ref
-  const snapshot: IssueSnapshot = {
-    kind: 'snapshot',
-    ref: judged.ref,
-    title: judged.title,
-    target: judged.target,
-    prerequisites: assume(judged.prerequisites),
-    titles: judged.titles,
-    mismatches: judged.mismatches,
-    malformedReason: judged.malformedReason,
-    parent: judged.parent,
-    developmentBranch: findRepository(config, repository.owner, repository.repository)?.develop_branch,
-  }
-  // 輪は前提の辺だけで決まり、状態の置き換えで変わらない
-  const reason = judged.readiness?.reason
-  return await judgeSnapshot(client, snapshot, cache, reason?.code === 'cycle' ? reason.cycle : undefined)
 }

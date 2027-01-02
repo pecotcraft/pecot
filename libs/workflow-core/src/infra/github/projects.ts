@@ -5,7 +5,6 @@ import { isJsonObject, jsonField } from '../../domain/json.js'
 import type { JsonObject } from '../../domain/json.js'
 import type { FieldOptionInput } from '../../domain/field-options.js'
 import { extractFieldValueById } from '../../domain/format.js'
-import type { BoardItem } from '../../domain/format.js'
 import { JSON_NULL } from '../../domain/json-null.js'
 import { isJsonArray } from '../../domain/python-format.js'
 import type { JsonValue } from '../../domain/python-format.js'
@@ -13,7 +12,7 @@ import { LANE_FIELD_NAME } from '../../domain/lanes.js'
 import type { FindCompleted, GraphqlOutcome, PathPredicate } from './client.js'
 import { asNotFoundError, GitHubAPIError, GitHubNotFoundError, isSchemaError } from './errors.js'
 import { asArray, asObject, isTruthy, requireString, truthyNodes } from './payload.js'
-import { MUTATION_ADD_TO_PROJECT, MUTATION_CREATE_PROJECT_FIELD, MUTATION_DELETE_PROJECT_FIELD, MUTATION_DELETE_PROJECT_ITEM, MUTATION_LINK_PROJECT_REPOSITORY, MUTATION_RENAME_PROJECT_FIELD, MUTATION_UPDATE_PROJECT_FIELD, MUTATION_UPDATE_PROJECT_ITEM_FIELD, QUERY_GET_ISSUE_BOARD_ITEM, QUERY_GET_ISSUE_PROJECT_ITEMS, QUERY_GET_PROJECT_FIELDS_ORG, QUERY_GET_PROJECT_FIELDS_USER, QUERY_GET_PROJECT_ID_ORG, QUERY_GET_PROJECT_ID_USER, QUERY_GET_PROJECT_VIEW_TARGET, QUERY_LIST_PROJECT_ITEMS, QUERY_LIST_PROJECT_ITEMS_LEGACY } from './queries.js'
+import { MUTATION_ADD_TO_PROJECT, MUTATION_CREATE_PROJECT_FIELD, MUTATION_DELETE_PROJECT_FIELD, MUTATION_DELETE_PROJECT_ITEM, MUTATION_LINK_PROJECT_REPOSITORY, MUTATION_RENAME_PROJECT_FIELD, MUTATION_UPDATE_PROJECT_FIELD, MUTATION_UPDATE_PROJECT_ITEM_FIELD, QUERY_GET_ISSUE_PROJECT_ITEMS, QUERY_GET_PROJECT_FIELDS_ORG, QUERY_GET_PROJECT_FIELDS_USER, QUERY_GET_PROJECT_ID_ORG, QUERY_GET_PROJECT_ID_USER, QUERY_GET_PROJECT_VIEW_TARGET, QUERY_LIST_PROJECT_ITEMS, QUERY_LIST_PROJECT_ITEMS_LEGACY } from './queries.js'
 import { ReposApi } from './repos.js'
 import { encodePathSegment } from './rest-path.js'
 
@@ -285,31 +284,6 @@ export class ProjectsApi extends ReposApi {
     const issue = jsonField(jsonField(result, 'repository'), 'issue')
     const item = truthyNodes(jsonField(issue, 'projectItems')).find(node => jsonField(jsonField(node, 'project'), 'id') === projectId)
     return item === undefined ? undefined : requireString(jsonField(item, 'id'), 'projectItems.nodes.id')
-  }
-
-  /**
-  Issue 1 件の、指定のプロジェクトの項目を、readBoard の一覧の項目と同じ形で返す（札は含めない）。
-  workflow は進行の列の値で、空なら null。Issue やリポジトリが無い、またはプロジェクトに無ければ undefined
-  */
-  async getIssueBoardItem(projectId: string, owner: string, repository: string, issueNumber: number, workflowFieldId: string): Promise<BoardItem | undefined> {
-    const result = await this.executeGraphql(QUERY_GET_ISSUE_BOARD_ITEM, { owner, repo: repository, number: issueNumber })
-    const issue = jsonField(jsonField(result, 'repository'), 'issue')
-    if (!isTruthy(issue)) return undefined
-    const item = truthyNodes(jsonField(issue, 'projectItems')).find(node => jsonField(jsonField(node, 'project'), 'id') === projectId)
-    if (item === undefined) return undefined
-    const workflow = extractFieldValueById(item, workflowFieldId)
-    const owning = jsonField(issue, 'repository')
-    return {
-      id: requireString(jsonField(item, 'id'), 'projectItems.nodes.id'),
-      workflow: typeof workflow === 'string' ? workflow : JSON_NULL,
-      title: jsonField(issue, 'title') ?? '',
-      content: {
-        number: jsonField(issue, 'number') ?? JSON_NULL,
-        state: jsonField(issue, 'state') ?? JSON_NULL,
-        url: jsonField(issue, 'url') ?? JSON_NULL,
-        repository: `${requireString(jsonField(jsonField(owning, 'owner'), 'login'), 'issue.repository.owner.login')}/${requireString(jsonField(owning, 'name'), 'issue.repository.name')}`,
-      },
-    }
   }
 
   /**

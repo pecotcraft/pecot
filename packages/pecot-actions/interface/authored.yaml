@@ -96,165 +96,56 @@ entries:
     behaviors: []
   PA-SESSION-FINISH:
     arguments:
-      token: 'Issue を閉じ、ボードを書く GitHub トークンです。ワークフローの App のトークンか PAT を渡します。'
+      token: 'PR を読み、Issue を閉じる GitHub トークンです。`issues` の書き込みと `pull-requests` の読み取りの権限を持つトークンを渡します。ワークフローの `GITHUB_TOKEN` も使えます。`GITHUB_TOKEN` で Issue を閉じると、`issues` のイベントで起動するワークフローは起動しません。'
       pr: 'PR の参照です。`owner/repo/N` か、番号だけの `N` で渡します。`N` は、ワークフローが動くリポジトリの PR です。閉じるのは、この PR の closing issues と、head ブランチ名の末尾の番号の Issue です。既定のブランチ以外への PR では、本文の `Closes` などで指定した Issue も含みます。'
-      project: '`.pecot/config/projects` の下にある、プロジェクトの設定の名前です。`.json` を付けずに渡します。省くと、対象のリポを含む設定を使います。'
-      dry-run: '`true` なら、何も変えずに、する予定だけを出します。省くと `false` です。'
     constraints: []
     stdin: none
     output:
       format: text
-      description: 'outputs はありません。判定の変わった Issue があるときだけ、実行のログに `Readiness changed:` の行と、Issue ごとの `- <Issue> <前の判定> -> <後の判定>` の行を出します。'
-    diagnostics: '実行のログに、閉じる Issue の `count` の行を出し、続けて手順ごとに結果の行を 1 つ出します。結果の行は、`closed`・`skipped`・`unchanged`・`moved`・`set` です。`dry-run` が `true` のときは、結果の行の代わりに `dry-run: would` の行を出します。失敗した手順には、`warning` の行を出します。子ブランチがあるときと、待っている Issue の判定を確かめられないときも、`warning` の行を出します。`unchanged` は、すでに閉じていた Issue の行です。`skipped` は、閉じない Epic と、sub-issue を持つ Issue の行です。GitHub API のレート制限が原因で終了したときは、原因と、再実行できる時刻を `error` の行で出します。'
+      description: 'outputs はありません。実行のログに、Issue ごとの結果の行を出します。'
+    diagnostics: '実行のログに、Issue ごとに結果の行を 1 つ出します。閉じない Issue の行の後に、閉じる Issue の件数を `count` の行で出し、その後に閉じた Issue の行を出します。`closed` は閉じた Issue、`unchanged` はすでに閉じていた Issue の行です。`skipped` は、Epic と sub-issue を持つ Issue と、存在しない Issue の行です。読めなかった Issue と閉じられなかった Issue には、GitHub のエラーの内容を `warning` の行で出し、最後に番号を `error` の行でまとめて出します。GitHub API のレート制限が原因で終了したときは、原因と、再実行できる時刻を `error` の行で出します。'
     environment:
       - name: GITHUB_REPOSITORY
         effect: '`pr` が番号だけのとき、補うリポジトリです。'
       - name: GITHUB_SERVER_URL
-        effect: '`token` を渡す先の GitHub のホストです。無いか空なら `github.com` にします。'
+        effect: 'PR と Issue がある GitHub のホストです。`token` も、このホストに渡します。無いか空なら `github.com` にします。'
     exit_status:
-      - kind: no-active-project
-        when: '対象のリポを含むプロジェクトの設定が 2 つ以上あり、使う設定が決まりません。アクティブなプロジェクトが候補を指さず、`project` もありません。step は失敗になります。'
-      - kind: repo-not-in-project
-        when: '対象のリポを含むプロジェクトの設定がありません。`project` で選んだ設定が対象のリポを含まないときも含みます。step は失敗になります。'
-      - kind: project-not-found
-        when: '`project` の名前の設定がありません。step は失敗になります。'
+      - kind: partial-failure
+        when: 'GitHub のエラーで、読めないか閉じられない Issue が 1 件以上ありました。ほかの Issue をすべて処理した後で、step を失敗にします。'
       - kind: pr-state
         when: 'PR がマージされていません。何も変えずに、step を失敗にします。'
       - kind: invalid-input
-        when: '`pr` の形が誤っているか、`dry-run` が `true`・`false` のどちらでもありません。GitHub を読まずに、step を失敗にします。'
+        when: '`pr` の形が誤っています。GitHub を読まずに、step を失敗にします。'
       - kind: github-auth
         when: 'GitHub トークンが見つからないか、GitHub がトークンを拒みました。step は失敗になります。'
       - kind: github-not-found
-        when: 'PR がないか、GitHub に対象が見つかりません。step は失敗になります。'
+        when: 'PR がありません。step は失敗になります。'
       - kind: github-rate-limit
         when: 'GitHub API がレート制限のエラーを返しました。残りの要求を送信せずに、step を失敗にします。'
       - kind: github-api
-        when: 'GitHub API がほかのエラーを返しました。step は失敗になります。'
-      - kind: project-root-not-found
-        when: 'プロジェクトのルートを決められません。step は失敗になります。'
+        when: 'GitHub API がほかのエラーを返し、PR を読めませんでした。step は失敗になります。'
       - kind: other
         when: 'ほかの名前に当たらない失敗です。step は失敗になります。'
-    on_error: 'マージされていない PR はそのまま残し、何も変えません。Issue を閉じられなかったときは `warning` の行を出し、ほかの Issue と後の手順を続けます。巻き戻しはしません。待っている Issue の列を書けなかったときも、`warning` の行を出して続けます。`warning` の行を出して飛ばした手順があっても、step は成功です。ただし、GitHub API がレート制限のエラーを返したときは、ほかの Issue と後の手順を続けずに、step を失敗にします。既に閉じた Issue は、そのまま残ります。'
+    on_error: 'マージされていない PR と、読めない PR では、Issue を閉じません。一部の Issue を読めないか閉じられないときは、残りの Issue を処理してから step を失敗にします。閉じた Issue は、そのまま残ります。レート制限が原因で終了したときは、残りの Issue を処理しません。job を再実行すると、閉じていない Issue だけを閉じます。'
     effects:
       - target: github
         kind: read
-        what: 'PR と、関連する Issue それぞれの種類と状態を読みます。閉じた Issue を待っている Issue の、ボードの項目と前提も読みます。'
+        what: 'PR と、関連する Issue それぞれの種類と状態を読みます。'
       - target: github
         kind: destructive
         what: '関連する Issue を閉じます。'
-      - target: github
-        kind: destructive
-        what: '閉じた Issue を待っている Issue の列（pecot-workflow のフィールド）と Status を設定します。'
-      - target: file
-        kind: read
-        what: 'プロジェクトの設定ファイルを読みます。対象のリポを含む設定を探すため、`.pecot/config/projects` の設定ファイルとアクティブな設定ファイルを全部読みます。'
     prerequisites:
-      - 'リポジトリを checkout した後の step で呼びます。'
-      - '対象のリポを `repositories` か `aggregation_repo` に持つプロジェクトの設定が要ります。2 つ以上あるときは、アクティブなプロジェクトか `project` で選びます。'
-      - 'Issue を閉じ、プロジェクトを編集する権限を持つ GitHub トークンが要ります。'
+      - 'PR を読み、Issue を閉じる権限を持つ GitHub トークンが要ります。'
       - 'PR は、マージ済みでなければなりません。'
     idempotent: true
     examples:
       - arguments:
-          token: '${{ steps.app-token.outputs.token }}'
+          token: '${{ github.token }}'
           pr: '${{ github.event.pull_request.number }}'
-        note: 'マージされた PR の、GitHub 側の後片付けをします。'
-      - arguments:
-          token: '${{ steps.app-token.outputs.token }}'
-          pr: example-org/my-repo/123
-          dry-run: true
-        note: '何も変えずに、後片付けの予定を出します。'
+        note: 'マージされた PR の Issue を閉じます。'
     default_notes:
       pr: '番号だけの `N` は、ワークフローが動くリポジトリ（`GITHUB_REPOSITORY`）で補います。'
-      project: '省くと、対象のリポを含む設定を使います。2 つ以上あるときは、その中のアクティブな設定を使います。'
-    behaviors:
-      - id: PA-SESSION-FINISH-01
-        pattern: event
-        statement: 'マージ済みの PR の `pr` を渡すと、PR のリポの closing issues と head ブランチ名の末尾の番号の Issue を close します。base が既定ブランチでない PR では、本文のコードと HTML コメントの外の Closes / Fixes / Resolves の後の、PR のリポの Issue も close します'
-      - id: PA-SESSION-FINISH-02
-        pattern: event
-        statement: 'Epic か sub-issue を持つ Issue があると、その Issue を close しません'
-      - id: PA-SESSION-FINISH-03
-        pattern: event
-        statement: 'Epic か sub-issue を持つ Issue があると、`skipped` の行で Epic として知らせます'
-      - id: PA-SESSION-FINISH-10
-        pattern: ubiquitous
-        statement: '常に、ブランチを消す要求を送らず、checkout したリポジトリのブランチとフラグのファイルに触れません'
-      - id: PA-SESSION-FINISH-12
-        pattern: event
-        statement: '`dry-run` を `true` にして呼ぶと、何も変えずに、する予定を `dry-run` の行で出します'
-      - id: PA-SESSION-FINISH-13
-        pattern: event
-        statement: '呼ぶと、close する Issue の件数を `count` の行で出します'
-      - id: PA-SESSION-FINISH-14
-        pattern: event
-        statement: 'Issue を close すると、`closed` の行を出します'
-      - id: PA-SESSION-FINISH-20
-        pattern: unwanted
-        statement: 'もし Issue の close に失敗したなら、`warning` の行を 1 つ出します'
-      - id: PA-SESSION-FINISH-21
-        pattern: unwanted
-        statement: 'もし Issue の close に失敗したなら、ほかの Issue と後の処理を続けます'
-      - id: PA-SESSION-FINISH-24
-        pattern: unwanted
-        statement: 'もし PR がマージされていないなら、GitHub の画面でマージするよう案内する `error` の行を出し、step を失敗にします'
-      - id: PA-SESSION-FINISH-25
-        pattern: unwanted
-        statement: 'もし PR がマージされていないなら、何も変えません'
-      - id: PA-SESSION-FINISH-26
-        pattern: unwanted
-        statement: 'もし対象のリポを含む設定が 2 つ以上あり、アクティブなプロジェクトがそのどれも指さないなら、候補の名前と `project` の案内を `error` の行に出し、step を失敗にします'
-      - id: PA-SESSION-FINISH-27
-        pattern: unwanted
-        statement: 'もし PR を取得できないか、PR が無いなら、step を失敗にします'
-      - id: PA-SESSION-FINISH-28
-        pattern: unwanted
-        statement: 'もし `pr` の形が誤っているなら、GitHub を読まず、step を失敗にします'
-      - id: PA-SESSION-FINISH-31
-        pattern: event
-        statement: 'Issue を閉じると、その Issue を待っている Issue の列と札を判定どおりに動かします'
-      - id: PA-SESSION-FINISH-32
-        pattern: unwanted
-        statement: 'もし待っている Issue に着手の跡があるなら、その列と札を動かしません'
-      - id: PA-SESSION-FINISH-33
-        pattern: event
-        statement: '待っている Issue の判定が変わると、その Issue を `Readiness changed:` の行の下に出します'
-      - id: PA-SESSION-FINISH-34
-        pattern: unwanted
-        statement: 'もし判定の変わった Issue が無いなら、`Readiness changed:` の行を出しません'
-      - id: PA-SESSION-FINISH-35
-        pattern: state
-        statement: '子ブランチがある間、`pr_restack` でのスタックし直しを `warning` の行で案内します'
-      - id: PA-SESSION-FINISH-36
-        pattern: unwanted
-        statement: 'もし読み直しても、閉じた Issue が済んだ前提として判定に出ないなら、pecot-board-sync のワークフローを案内する `warning` の行を出して列を動かしません'
-      - id: PA-SESSION-FINISH-37
-        pattern: event
-        statement: '`dry-run` を `true` にして呼ぶと、閉じる予定の Issue を済んだものとして判定し、列を書かずに、判定の変化を出します'
-      - id: PA-SESSION-FINISH-38
-        pattern: event
-        statement: 'base が開発ブランチでない PR を片付けると、その PR の Issue を閉じます'
-      - id: PA-SESSION-FINISH-40
-        pattern: unwanted
-        statement: 'もし待っている Issue の列を書けないなら、`warning` の行を出して続けます。選択肢の ID が古くて書けないときは、ID を読み直す `project_activate` の案内を、1 回の実行で 1 回だけ添えます'
-      - id: PA-SESSION-FINISH-41
-        pattern: event
-        statement: '閉じる対象にすでに閉じた Issue があると、close を送らず、`unchanged` の行を出します'
-      - id: PA-SESSION-FINISH-42
-        pattern: unwanted
-        statement: 'もし閉じる対象の Issue の種別と状態を読めないなら、`warning` の行を出し、その Issue を close しません'
-      - id: PA-SESSION-FINISH-43
-        pattern: unwanted
-        statement: 'もし対象のリポを含む設定が無いなら、`error` の行を出し、step を失敗にします'
-      - id: PA-SESSION-FINISH-44
-        pattern: event
-        statement: '`project` に設定の名前を渡して呼ぶと、対象のリポを含む設定が 2 つ以上あっても、その設定を使います'
-      - id: PA-SESSION-FINISH-48
-        pattern: unwanted
-        statement: 'もし `dry-run` が `true`・`false` のどちらでもないなら、GitHub を読まず、入力の誤りの `error` の行を出して step を失敗にします'
-      - id: PA-SESSION-FINISH-49
-        pattern: event
-        statement: '`pr` に番号だけを渡すと、ワークフローが動くリポジトリの PR として片付けます'
+    behaviors: []
   PA-REVIEW-FINISH:
     arguments:
       token: 'PR を読み、コメントを書くトークンです。ワークフローの App のトークンを渡します。'
