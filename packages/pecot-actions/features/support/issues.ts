@@ -78,7 +78,7 @@ function readRule({ number, kind, state, readError }: Readonly<IssueScenario>): 
 // REST API の Issue の更新は、PR の番号も受け付け、その PR を閉じる
 function closeReply({ number, kind, isClosedAfterRead = false }: Readonly<IssueScenario>): ResponseSpec {
   if (kind === 'none') return { status: 404, body: { message: 'Not Found' } }
-  if (isClosedAfterRead) return { status: 422, body: { message: 'Validation Failed', errors: [{ message: 'Issue was already closed by another request' }] } }
+  if (isClosedAfterRead) return { status: 422, body: { message: 'Validation Failed', errors: [{ message: 'This issue was closed by another request. Reload it and try again.' }] } }
   return { status: 200, body: { number, state: 'closed' } }
 }
 

@@ -96,7 +96,7 @@ entries:
     behaviors: []
   PA-SESSION-FINISH:
     arguments:
-      token: 'PR を読み、Issue を閉じる GitHub トークンです。`issues` の書き込みと `pull-requests` の読み取りの権限を持つトークンを渡します。ワークフローの `GITHUB_TOKEN` も使えます。'
+      token: 'PR を読み、Issue を閉じる GitHub トークンです。`issues` の書き込みと `pull-requests` の読み取りの権限を持つトークンを渡します。ワークフローの `GITHUB_TOKEN` も使えます。`GITHUB_TOKEN` で Issue を閉じると、`issues` のイベントで起動するワークフローは起動しません。'
       pr: 'PR の参照です。`owner/repo/N` か、番号だけの `N` で渡します。`N` は、ワークフローが動くリポジトリの PR です。閉じるのは、この PR の closing issues と、head ブランチ名の末尾の番号の Issue です。既定のブランチ以外への PR では、本文の `Closes` などで指定した Issue も含みます。'
     constraints: []
     stdin: none

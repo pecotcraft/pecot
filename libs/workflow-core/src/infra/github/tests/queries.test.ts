@@ -26,12 +26,12 @@ function pascalCase(constantName: string): string {
 const exported = new Map(Object.entries(queries))
 
 describe('export', () => {
-  it('export する GraphQL の文の定数は 34 個になる', async () => {
-    await explains('`queries.ts` が export する GraphQL の文の定数の数のテストです。定数を追加した場合は、operation の対応表とこの個数を同時に更新する必要があるため、34 個になることを確認します。')
+  it('export する GraphQL の文の定数は 33 個になる', async () => {
+    await explains('`queries.ts` が export する GraphQL の文の定数の数のテストです。定数を追加した場合は、operation の対応表とこの個数を同時に更新する必要があるため、33 個になることを確認します。')
     const constants = givenStepSync('queries.ts が export する定数がある', () => exported)
     const size = whenStepSync('定数の数を数える', () => constants.size)
-    thenStepSync('定数は 34 個ある', () => {
-      expect(size).toBe(34)
+    thenStepSync('定数は 33 個ある', () => {
+      expect(size).toBe(33)
     })
   })
 })

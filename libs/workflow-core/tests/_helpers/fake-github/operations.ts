@@ -38,7 +38,6 @@ const OPERATION_TABLE: readonly (readonly [string, string])[] = [
   ['removeBlockedBy{issue,blockingIssue}|blockingIssueId,issueId', 'RemoveBlockedBy'],
   ['repository.issue{id,number,state,title,repository,issueType,subIssues,projectItems,linkedBranches,closedByPullRequestsReferences,body,parent,blockedBy}|blockedByFirst,labelFieldName,number,owner,repo', 'GetIssuePrerequisites'],
   ['repository.pullRequests{pageInfo,nodes}|headRefName,owner,repo', 'ListPullRequestsByHead'],
-  ['repository.issue{number,title,state,url,repository,projectItems}|number,owner,repo', 'GetIssueBoardItem'],
   ['repositoryOwner{__typename,databaseId,projectV2}|owner,projectNumber', 'GetProjectViewTarget'],
 ]
 

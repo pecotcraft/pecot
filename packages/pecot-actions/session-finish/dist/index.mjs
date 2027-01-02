@@ -1,5 +1,5 @@
+import { realpathSync, statSync, accessSync, constants as constants$5, readFileSync, existsSync, writeFileSync, appendFileSync } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
-import { readFileSync, realpathSync, statSync, accessSync, constants as constants$5, existsSync, writeFileSync, appendFileSync } from 'node:fs';
 import path$1 from 'node:path';
 import { setTimeout as setTimeout$1 } from 'node:timers/promises';
 import process$1 from 'node:process';
@@ -6796,6 +6796,75 @@ class ValidationFailure extends InvalidValueError {
     }
 }
 
+// directory の入力の共有スキーマ。typer の exists=True・file_okay=False・dir_okay=True・resolve_path=True と同じ検証。
+const DIRECTORY_DESCRIPTION = 'Target Git repository (absolute or relative path)';
+function statOf(resolved) {
+    try {
+        // eslint-disable-next-line security/detect-non-literal-fs-filename -- 利用者が渡した directory の値
+        return statSync(resolved);
+    }
+    catch {
+        return undefined;
+    }
+}
+function isReadable(resolved) {
+    try {
+        accessSync(resolved, constants$5.R_OK);
+        return true;
+    }
+    catch {
+        return false;
+    }
+}
+function resolvedOf(value) {
+    try {
+        // eslint-disable-next-line security/detect-non-literal-fs-filename -- 利用者が渡した directory の値
+        return realpathSync(value);
+    }
+    catch {
+        return value;
+    }
+}
+/**
+在るディレクトリの実体の絶対パスを返す。誤りの文は typer 0.28（click.Path）と同じで、値は直す前の入力を repr で出す
+*/
+const directorySchema = string$2().transform((value, context) => {
+    const resolved = resolvedOf(value);
+    const stats = statOf(resolved);
+    const where = pythonStringRepr(value);
+    if (stats === undefined)
+        context.addIssue(`Directory ${where} does not exist.`);
+    else if (stats.isFile())
+        context.addIssue(`Directory ${where} is a file.`);
+    else if (!isReadable(resolved))
+        context.addIssue(`Directory ${where} is not readable.`);
+    return resolved;
+}).describe(DIRECTORY_DESCRIPTION);
+
+// MCP のツールの定義の型と defineTool()。ツールのファイルが import する。
+// registry.ts が TOOLS を持つために各ツールのファイルを import するので、循環を避けて定義をここに分ける。ツールの入力に repo と directory を合成する。
+/**
+ツールの途中で、決めた終了コードで止めるための例外。defineTool が包む run の 1 か所で捕まえて、戻り値の終了コードにする。
+`error:` の行は出さない（出す行は投げる前に書く）ので、PecotError・InvalidValueError・OsError・UsageError は継がない
+*/
+class CommandExit extends BaseError {
+    exitCode;
+    kind;
+    constructor(exitCode, kind) {
+        super(`exit ${String(exitCode)}`);
+        this.exitCode = exitCode;
+        this.kind = kind;
+    }
+}
+/**
+全ツールの入力に足す repo と directory。自分の入力として持つツールには、その項目を足さない
+*/
+const GLOBAL_SHAPE = {
+    repo: string$2().optional().describe('Target repository, given explicitly as \'owner/repo\''),
+    directory: directorySchema.optional().describe('Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository'),
+};
+object(GLOBAL_SHAPE);
+
 // JSON の値を読む補助。型の絞り込み、フィールドの読み取り、JSON 文字列の読み込みの置き場。
 // 同じ補助を各所に書かないよう、domain と infra はここから import する。
 /**
@@ -7866,75 +7935,6 @@ function readTextFile(file) {
 function configDirectory() {
     return path$1.join(projectRoot(), CONFIG_DIR);
 }
-
-// directory の入力の共有スキーマ。typer の exists=True・file_okay=False・dir_okay=True・resolve_path=True と同じ検証。
-const DIRECTORY_DESCRIPTION = 'Target Git repository (absolute or relative path)';
-function statOf(resolved) {
-    try {
-        // eslint-disable-next-line security/detect-non-literal-fs-filename -- 利用者が渡した directory の値
-        return statSync(resolved);
-    }
-    catch {
-        return undefined;
-    }
-}
-function isReadable(resolved) {
-    try {
-        accessSync(resolved, constants$5.R_OK);
-        return true;
-    }
-    catch {
-        return false;
-    }
-}
-function resolvedOf(value) {
-    try {
-        // eslint-disable-next-line security/detect-non-literal-fs-filename -- 利用者が渡した directory の値
-        return realpathSync(value);
-    }
-    catch {
-        return value;
-    }
-}
-/**
-在るディレクトリの実体の絶対パスを返す。誤りの文は typer 0.28（click.Path）と同じで、値は直す前の入力を repr で出す
-*/
-const directorySchema = string$2().transform((value, context) => {
-    const resolved = resolvedOf(value);
-    const stats = statOf(resolved);
-    const where = pythonStringRepr(value);
-    if (stats === undefined)
-        context.addIssue(`Directory ${where} does not exist.`);
-    else if (stats.isFile())
-        context.addIssue(`Directory ${where} is a file.`);
-    else if (!isReadable(resolved))
-        context.addIssue(`Directory ${where} is not readable.`);
-    return resolved;
-}).describe(DIRECTORY_DESCRIPTION);
-
-// MCP のツールの定義の型と defineTool()。ツールのファイルが import する。
-// registry.ts が TOOLS を持つために各ツールのファイルを import するので、循環を避けて定義をここに分ける。ツールの入力に repo と directory を合成する。
-/**
-ツールの途中で、決めた終了コードで止めるための例外。defineTool が包む run の 1 か所で捕まえて、戻り値の終了コードにする。
-`error:` の行は出さない（出す行は投げる前に書く）ので、PecotError・InvalidValueError・OsError・UsageError は継がない
-*/
-class CommandExit extends BaseError {
-    exitCode;
-    kind;
-    constructor(exitCode, kind) {
-        super(`exit ${String(exitCode)}`);
-        this.exitCode = exitCode;
-        this.kind = kind;
-    }
-}
-/**
-全ツールの入力に足す repo と directory。自分の入力として持つツールには、その項目を足さない
-*/
-const GLOBAL_SHAPE = {
-    repo: string$2().optional().describe('Target repository, given explicitly as \'owner/repo\''),
-    directory: directorySchema.optional().describe('Target Git repository (absolute or relative path). Pass the path of its clone when the session directory is not in the target repository'),
-};
-object(GLOBAL_SHAPE);
 
 // コマンドが error の行を出して止める処理と、対象のリポから設定を選ぶ処理。全コマンドが共有する。
 /**
@@ -25265,7 +25265,7 @@ const SESSION_FINISH_INPUT = strictObject({
     pr_ref: string$2(),
 });
 /**
-マージされた PR の Issue を閉じる。GitHub のエラーで閉じられない Issue があれば、残りの Issue を処理した後に、失敗の終了コードを返す
+マージされた PR の Issue を閉じる。GitHub のエラーで閉じられない Issue があれば、残りの Issue を処理した後に、失敗の終了コードで終了する
 */
 async function runSessionFinish(input, io) {
     const out = createOutput(false, io);
@@ -25276,7 +25276,7 @@ async function runSessionFinish(input, io) {
     if (failed.length === 0)
         return 0;
     out.error(`could not close ${failed.map(number => `#${String(number)}`).join(', ')}; see the warnings above, then close the Issues or re-run this job`);
-    return FAILURE_EXIT_CODE;
+    throw new CommandExit(FAILURE_EXIT_CODE, 'partial-failure');
 }
 
 // We use any as a valid input type
