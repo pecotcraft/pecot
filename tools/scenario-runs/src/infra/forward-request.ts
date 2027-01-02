@@ -80,7 +80,8 @@ export async function forwardRequest(request: ForwardedRequest, options: Forward
   // エラーが返った最初の要求で、variable の作成が完了していることがある
   const isVariableCreated = async (): Promise<boolean> => {
     const wanted = fieldsOf(request.body)
-    const { attempt } = await repeated({ ...request, method: 'GET', url: `${request.url}/${String(wanted.get('name'))}`, body: '' })
+    const name = String(wanted.get('name'))
+    const { attempt } = await repeated({ ...request, method: 'GET', url: `${request.url}/${encodeURIComponent(name)}`, body: '' })
     return attempt.kind === 'answer' && attempt.answer.status === OK && fieldsOf(attempt.answer.text).get('value') === wanted.get('value')
   }
 
