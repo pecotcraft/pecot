@@ -4,7 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 import { Given, Then, When } from '@cucumber/cucumber'
 
-import { cleanUpLater, limitedToken, requestGithub, sandboxSlug } from './sandbox-github.ts'
+import { cleanUpLater, limitedToken, requestGithub, sandboxAdministrator, sandboxSlug } from './sandbox-github.ts'
 import type { CiWorld } from './world.ts'
 import { linksIn, list, record, runScript, text } from './world.ts'
 
@@ -40,8 +40,7 @@ function closeAll(): void {
 function prepare(world: CiWorld): void {
   closeAll()
   cleanUpLater(world, closeAll)
-  const [assignable] = list(requestGithub('assignees?per_page=100'))
-  notifications.set(world, { administrator: text(record(assignable)['login']), number: 0 })
+  notifications.set(world, { administrator: sandboxAdministrator(), number: 0 })
 }
 
 // ワークフローの notify の job の GITHUB_TOKEN と同じ権限のトークンで実行する
